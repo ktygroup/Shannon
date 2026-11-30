@@ -1,774 +1,992 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Shannon | The Trust Layer</title>
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap');
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shannon | The Trust Layer</title>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap');
 
-        :root { 
-            --bg: #f8fafc; 
-            --card-bg: #ffffff;
-            --text: #0f172a; 
-            --muted: #475569; 
-            --border: #e2e8f0; 
-            --primary: #0f172a; 
-            --accent: #2563eb;
-            --success: #16a34a;
-            --danger: #dc2626;
-        }
-        
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
-        
-        /* NAVIGATION */
-        nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.9); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 100; }
-        .logo { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; cursor: pointer; }
-        .nav-links { display: flex; gap: 24px; align-items: center; }
-        .nav-links span { font-size: 0.95rem; font-weight: 500; color: var(--muted); cursor: pointer; transition: color 0.2s; }
-        .nav-links span:hover { color: var(--text); }
-        
-        /* MOBILE MENU */
-        .menu-btn { display: none; cursor: pointer; font-size: 1.5rem; }
-        .drawer-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.4); z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
-        .drawer-overlay.open { opacity: 1; pointer-events: auto; }
-        .drawer { position: fixed; top: 0; right: -300px; width: 280px; height: 100vh; background: var(--card-bg); z-index: 1001; transition: right 0.3s; padding: 30px; display: flex; flex-direction: column; gap: 20px; border-left: 1px solid var(--border); }
-        .drawer.open { right: 0; }
-        .drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .drawer-link { font-weight: 600; font-size: 1.1rem; cursor: pointer; }
-        .close-btn { cursor: pointer; font-size: 1.5rem; color: var(--muted); }
+:root {
+  --bg: #f8fafc;
+  --card-bg: #ffffff;
+  --text: #0f172a;
+  --muted: #475569;
+  --border: #e2e8f0;
+  --primary: #0f172a;
+  --accent: #2563eb;
+  --success: #16a34a;
+  --danger: #dc2626;
+}
 
-        /* LAYOUT & TYPOGRAPHY */
-        .container { max-width: 1000px; margin: 0 auto; padding: 60px 20px; min-height: 80vh; }
-        h1 { font-size: 2.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -1px; margin-bottom: 20px; }
-        h2 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 20px; }
-        h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 12px; }
-        p { color: var(--muted); font-size: 1rem; margin-bottom: 24px; }
-        .hook { font-size: 1.1rem; font-weight: 500; color: var(--text); border-left: 3px solid var(--text); padding-left: 16px; margin-bottom: 32px; font-style: italic; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 
-        /* BUTTONS */
-        button { background: var(--primary); color: #fff; border: none; padding: 12px 20px; border-radius: 6px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: opacity 0.2s, transform 0.1s; width: 100%; display: block; text-align: center; }
-        button:hover { opacity: 0.9; }
-        button:active { transform: scale(0.98); }
-        button:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
-        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
-        .btn-outline:hover { background: #f1f5f9; }
-        .btn-danger { background: var(--danger); color: white; }
-        .btn-success { background: var(--success); color: white; }
-        .btn-wa { background: #25D366; color: white; border: none; }
+/* NAV */
+nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.9); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 100; }
+.logo { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; cursor: pointer; }
+.nav-links { display: flex; gap: 24px; align-items: center; }
+.nav-links span, .nav-links a { font-size: 0.95rem; font-weight: 500; color: var(--muted); cursor: pointer; transition: color 0.2s; text-decoration: none; }
+.nav-links span:hover, .nav-links a:hover { color: var(--text); }
+.nav-cta { background: var(--primary); color: #fff !important; padding: 8px 16px; border-radius: 6px; font-size: 0.9rem; }
+.nav-cta:hover { opacity: 0.9; color: #fff !important; }
+.menu-btn { display: none; cursor: pointer; font-size: 1.5rem; }
+.drawer-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.4); z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.3s; }
+.drawer-overlay.open { opacity: 1; pointer-events: auto; }
+.drawer { position: fixed; top: 0; right: -300px; width: 280px; height: 100vh; background: var(--card-bg); z-index: 1001; transition: right 0.3s; padding: 30px; display: flex; flex-direction: column; gap: 20px; border-left: 1px solid var(--border); }
+.drawer.open { right: 0; }
+.drawer-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.drawer-link { font-weight: 600; font-size: 1.1rem; cursor: pointer; }
 
-        /* TABS */
-        .tabs { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 12px; overflow-x: auto; }
-        .tab { padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; color: var(--muted); background: transparent; width: auto; border: none; font-size: 0.9rem; }
-        .tab.active { background: var(--text); color: #fff; }
-        .tab:hover:not(.active) { background: #e2e8f0; }
+/* LAYOUT */
+.container { max-width: 1000px; margin: 0 auto; padding: 60px 20px; min-height: 80vh; }
+h1 { font-size: 2.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -1px; margin-bottom: 20px; }
+h2 { font-size: 1.75rem; font-weight: 600; letter-spacing: -0.5px; margin-bottom: 20px; }
+h3 { font-size: 1.15rem; font-weight: 600; margin-bottom: 12px; }
+p { color: var(--muted); font-size: 1rem; margin-bottom: 24px; }
+.hook { font-size: 1.1rem; font-weight: 500; color: var(--text); border-left: 3px solid var(--text); padding-left: 16px; margin-bottom: 32px; font-style: italic; }
+.eyebrow { display: inline-block; font-size: 0.8rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 12px; }
 
-        /* FORMS */
-        input, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Inter', sans-serif; font-size: 0.95rem; margin-bottom: 16px; outline: none; transition: border-color 0.2s; background: var(--bg); }
-        input:focus, textarea:focus { border-color: var(--text); background: var(--card-bg); }
-        label { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; display: block; color: var(--text); }
+/* BUTTONS */
+button { background: var(--primary); color: #fff; border: none; padding: 12px 20px; border-radius: 6px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: opacity 0.2s, transform 0.1s; display: inline-block; text-align: center; font-family: inherit; }
+button:hover { opacity: 0.9; }
+button:active { transform: scale(0.98); }
+button:disabled { background: #cbd5e1; color: #64748b; cursor: not-allowed; }
+.btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+.btn-outline:hover { background: #f1f5f9; }
+.btn-danger { background: var(--danger); color: white; }
+.btn-success { background: var(--success); color: white; }
+.btn-wa { background: #25D366; color: white; }
 
-        /* CARDS & BOXES */
-        .card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 32px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        .wallet-box { font-family: monospace; background: var(--bg); padding: 16px; border-radius: 6px; text-align: center; margin: 16px 0; border: 1px solid var(--border); word-break: break-all; font-size: 0.9rem; color: var(--accent); font-weight: 600; }
+/* TABS */
+.tabs { display: flex; gap: 12px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 12px; overflow-x: auto; }
+.tab { padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; color: var(--muted); background: transparent; border: none; font-size: 0.9rem; width: auto; }
+.tab.active { background: var(--text); color: #fff; }
+.tab:hover:not(.active) { background: #e2e8f0; }
 
-        /* VIDEO */
-        .video-label { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); text-align: center; margin-bottom: 12px; }
-        .video-container { width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; margin-bottom: 40px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .video-container iframe { width: 100%; height: 100%; border: none; }
+/* FORMS */
+input, textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 6px; font-family: inherit; font-size: 0.95rem; margin-bottom: 16px; outline: none; transition: border-color 0.2s; background: var(--bg); color: var(--text); }
+input:focus, textarea:focus { border-color: var(--text); background: var(--card-bg); }
+label { font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; display: block; color: var(--text); }
 
-        /* --- PAPER DOCUMENT --- */
-        .document-paper { background-color: #fff; border: 1px solid #d1d5db; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); padding: 40px 30px; border-radius: 4px; margin-bottom: 32px; font-family: 'Merriweather', 'Georgia', serif; color: #1a1a1a; }
-        .document-paper h1 { font-size: 1.5rem; text-align: center; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 15px; font-family: 'Inter', sans-serif; }
-        .document-paper .field { margin-bottom: 20px; font-size: 0.95rem; line-height: 1.6; }
-        .document-paper .field strong { font-family: 'Inter', sans-serif; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px; color: #555; display: block; margin-bottom: 4px; }
-        .document-paper .field .underline { border-bottom: 1px solid #000; padding-bottom: 4px; display: block; min-height: 24px; }
-        .document-paper .agreement-text { font-style: italic; padding: 16px; border-left: 3px solid #ccc; background: #fafafa; margin-top: 8px; font-size: 1rem; }
-        .document-paper .signatures { display: flex; flex-direction: column; gap: 30px; margin-top: 40px; }
-        .document-paper .signature-box { width: 100%; border-top: 1px solid #000; padding-top: 8px; font-family: 'Inter', sans-serif; font-size: 0.75rem; text-transform: uppercase; }
+/* CARDS */
+.card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 32px; margin-bottom: 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
 
-        /* PRICING GRID */
-        .plans { display: grid; grid-template-columns: 1fr; gap: 24px; margin: 40px 0; }
-        .plan-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 32px; display: flex; flex-direction: column; }
-        .plan-card.popular { border-color: var(--text); box-shadow: 0 4px 12px rgba(0,0,0,0.08); position: relative; }
-        .plan-card h1 { font-size: 2rem; margin: 16px 0; }
-        .plan-card ul { list-style: none; padding: 0; margin: 24px 0; flex-grow: 1; }
-        .plan-card li { margin-bottom: 12px; font-size: 0.9rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+/* STATUS PILLS */
+.pill { display: inline-block; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+.pill.pending { background: #fef9c3; color: #854d0e; }
+.pill.sealed { background: #dcfce7; color: #166534; }
+.pill.denied { background: #fee2e2; color: #991b1b; }
 
-        /* FOOTER */
-        footer { border-top: 1px solid var(--border); padding: 40px 20px; text-align: center; margin-top: 60px; }
-        footer p { margin: 0; font-size: 0.85rem; }
+/* VIDEO */
+.video-label { font-size: 0.85rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); text-align: center; margin-bottom: 12px; }
+.video-container { width: 100%; aspect-ratio: 16/9; border-radius: 12px; overflow: hidden; margin-bottom: 40px; border: 1px solid var(--border); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+.video-container iframe { width: 100%; height: 100%; border: none; }
 
-        /* PRINT CSS */
-        @media print {
-            body { background: #fff; }
-            nav, footer, .no-print, .drawer, .drawer-overlay { display: none !important; }
-            .container { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
-            #print-section { display: block !important; position: static; width: 100%; }
-            .document-paper { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
-        }
+/* PAPER DOCUMENT */
+.document-paper { background-color: #fff; border: 1px solid #d1d5db; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); padding: 40px 30px; border-radius: 4px; margin-bottom: 32px; font-family: 'Merriweather', 'Georgia', serif; color: #1a1a1a; }
+.document-paper h1 { font-size: 1.5rem; text-align: center; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 30px; border-bottom: 2px solid #000; padding-bottom: 15px; font-family: 'Inter', sans-serif; }
+.document-paper .field { margin-bottom: 20px; font-size: 0.95rem; line-height: 1.6; }
+.document-paper .field strong { font-family: 'Inter', sans-serif; text-transform: uppercase; font-size: 0.7rem; letter-spacing: 1px; color: #555; display: block; margin-bottom: 4px; }
+.document-paper .field .underline { border-bottom: 1px solid #000; padding-bottom: 4px; display: block; min-height: 24px; }
+.document-paper .agreement-text { font-style: italic; padding: 16px; border-left: 3px solid #ccc; background: #fafafa; margin-top: 8px; font-size: 1rem; }
+.document-paper .signatures { display: flex; flex-direction: column; gap: 30px; margin-top: 40px; }
+.document-paper .signature-box { width: 100%; border-top: 1px solid #000; padding-top: 8px; font-family: 'Inter', sans-serif; font-size: 0.75rem; text-transform: uppercase; }
 
-        /* DESKTOP RESPONSIVE */
-        @media (min-width: 768px) {
-            nav { padding: 20px 40px; }
-            .container { padding: 80px 24px; }
-            h1 { font-size: 3rem; }
-            .plans { grid-template-columns: repeat(3, 1fr); }
-            .document-paper { padding: 60px 50px; }
-            .document-paper h1 { font-size: 2rem; }
-            .document-paper .signatures { flex-direction: row; justify-content: space-between; }
-            .document-paper .signature-box { width: 45%; }
-            button { width: auto; display: inline-block; }
-            .menu-btn { display: none; }
-            .drawer, .drawer-overlay { display: none !important; }
-        }
+/* LEADERBOARD */
+.leaderboard-item { display: flex; align-items: center; gap: 16px; padding: 16px; border-bottom: 1px solid var(--border); }
+.leaderboard-item:last-child { border-bottom: none; }
+.leaderboard-rank { font-size: 1.5rem; font-weight: 700; min-width: 40px; text-align: center; }
+.leaderboard-avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; flex-shrink: 0; overflow: hidden; }
+.leaderboard-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.leaderboard-info { flex: 1; min-width: 0; }
+.leaderboard-info .name { font-weight: 600; color: var(--text); }
+.leaderboard-info .handle { font-size: 0.85rem; color: var(--muted); }
+.leaderboard-info .tagline { font-size: 0.8rem; color: var(--muted); font-style: italic; margin-top: 2px; }
+.leaderboard-count { font-size: 1.25rem; font-weight: 700; color: var(--accent); }
 
-        @media (max-width: 767px) {
-            .nav-links { display: none; }
-            .menu-btn { display: block; }
-        }
-    </style>
+/* PROFILE */
+.profile-header { display: flex; gap: 24px; align-items: center; }
+.profile-avatar-large { width: 96px; height: 96px; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 2rem; flex-shrink: 0; overflow: hidden; }
+.profile-avatar-large img { width: 100%; height: 100%; object-fit: cover; }
+
+/* FAQ */
+.faq-item { border-bottom: 1px solid var(--border); }
+.faq-q { width: 100%; text-align: left; background: none; border: none; padding: 20px 0; font-family: inherit; font-size: 1rem; font-weight: 600; color: var(--text); cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.faq-q:hover { color: var(--accent); }
+.faq-icon { font-size: 1.5rem; color: var(--muted); transition: transform 0.2s; }
+.faq-item.open .faq-icon { transform: rotate(45deg); }
+.faq-a { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; color: var(--muted); font-size: 0.95rem; }
+.faq-item.open .faq-a { max-height: 400px; padding-bottom: 20px; }
+
+/* PRICING */
+.plans { display: grid; grid-template-columns: 1fr; gap: 24px; margin: 40px 0; }
+.plan-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; padding: 32px; display: flex; flex-direction: column; }
+.plan-card.popular { border-color: var(--text); box-shadow: 0 4px 12px rgba(0,0,0,0.08); position: relative; }
+.plan-card h1 { font-size: 2rem; margin: 16px 0; }
+.plan-card ul { list-style: none; padding: 0; margin: 24px 0; flex-grow: 1; }
+.plan-card li { margin-bottom: 12px; font-size: 0.9rem; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+
+/* FOOTER */
+footer { border-top: 1px solid var(--border); padding: 40px 20px; text-align: center; margin-top: 60px; }
+footer p { margin: 0; font-size: 0.85rem; }
+
+/* PRINT */
+@media print {
+  body { background: #fff; }
+  nav, footer, .no-print, .drawer, .drawer-overlay { display: none !important; }
+  .container { padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+  #print-section { display: block !important; position: static; width: 100%; }
+  .document-paper { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+}
+
+/* RESPONSIVE */
+@media (min-width: 768px) {
+  nav { padding: 20px 40px; }
+  .container { padding: 80px 24px; }
+  h1 { font-size: 3rem; }
+  .plans { grid-template-columns: repeat(3, 1fr); }
+  .document-paper { padding: 60px 50px; }
+  .document-paper h1 { font-size: 2rem; }
+  .document-paper .signatures { flex-direction: row; justify-content: space-between; }
+  .document-paper .signature-box { width: 45%; }
+  button { width: auto; }
+  .menu-btn { display: none; }
+  .drawer, .drawer-overlay { display: none !important; }
+}
+@media (max-width: 767px) {
+  .nav-links { display: none; }
+  .menu-btn { display: block; }
+  .profile-header { flex-direction: column; text-align: center; }
+}
+</style>
 </head>
 <body>
-    <div id="root"></div>
-    <script type="text/babel">
-        const { useState, useEffect } = React;
-        const SUPABASE_URL = 'https://cpwfezdxdvuctacayjqh.supabase.co';
-        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwd2ZlemR4ZHZ1Y3RhY2F5anFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1OTY4MzgsImV4cCI6MjEwODE3MjgzOH0.2zMpGeU2as25QTpciIe_Ag5jYmVRsu8GdMLN7dajTmc';
-        const TRUST_WALLET = '0x5Fc844C3D414d279d5251Ff372601547cB673d28';
-        const OWNER_EMAIL = 'vision.ktygroup@gmail.com';
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+<div id="root"></div>
 
-        function App() {
-            const [session, setSession] = useState(null);
-            const [currentPage, setCurrentPage] = useState('home'); 
-            const [menuOpen, setMenuOpen] = useState(false);
-            
-            const urlParams = new URLSearchParams(window.location.search);
-            const signId = urlParams.get('sign');
+<script type="text/babel">
+const { useState, useEffect } = React;
 
-            useEffect(() => {
-                supabase.auth.getSession().then(({ data: { session } }) => {
-                    setSession(session); if(session) setCurrentPage('dashboard');
-                });
-                const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-                    setSession(session); if(session) setCurrentPage('dashboard'); else setCurrentPage('home');
-                });
-                return () => subscription.unsubscribe();
-            }, []);
+const SUPABASE_URL = 'https://cpwfezdxdvuctacayjqh.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwd2ZlemR4ZHZ1Y3RhY2F5anFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1OTY4MzgsImV4cCI6MjEwODE3MjgzOH0.2zMpGeU2as25QTpciIe_Ag5jYmVRsu8GdMLN7dajTmc';
+const TRUST_WALLET = '0x5Fc844C3D414d279d5251Ff372601547cB673d28';
+const OWNER_EMAIL = 'vision.ktygroup@gmail.com';
+const RECEIPTS_URL = 'https://receipts.vision-ktygroup.workers.dev';
 
-            const handleLogout = async () => { await supabase.auth.signOut(); setCurrentPage('home'); setMenuOpen(false); };
-            const navigateTo = (page) => { setCurrentPage(page); setMenuOpen(false); window.scrollTo(0, 0); };
+const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-            if (signId) {
-                if (!session) return <AuthPage onLogin={setSession} isSigning={true} signId={signId} />;
-                return <SigningPage agreementId={signId} session={session} />;
-            }
+function getInitials(name) {
+  if (!name) return '?';
+  return name.split(' ').map(w => w[0]).join('').substring(0, 2).toUpperCase();
+}
 
-            const renderPage = () => {
-                if (session) {
-                    if (session.user.email === OWNER_EMAIL) return <OwnerPanel />;
-                    return <UserDashboard session={session} />;
-                }
-                switch(currentPage) {
-                    case 'home': return <HomePage navigateTo={navigateTo} />;
-                    case 'pricing': return <PricingPage navigateTo={navigateTo} />;
-                    case 'auth': return <AuthPage onLogin={setSession} />;
-                    default: return <HomePage navigateTo={navigateTo} />;
-                }
-            };
+function App() {
+  const [session, setSession] = useState(null);
+  const [profile, setProfile] = useState(null);
+  const [currentPage, setCurrentPage] = useState('home');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [loading, setLoading] = useState(true);
 
-            return (
-                <div>
-                    <nav className="no-print">
-                        <div className="logo" onClick={() => navigateTo(session ? 'dashboard' : 'home')}>Shannon</div>
-                        <div className="nav-links">
-                            {!session ? (
-                                <>
-                                    <span onClick={() => navigateTo('home')}>Product</span>
-                                    <span onClick={() => navigateTo('pricing')}>Pricing</span>
-                                    <span onClick={() => navigateTo('auth')}>Sign In</span>
-                                </>
-                            ) : (
-                                <span onClick={handleLogout}>Log Out</span>
-                            )}
-                        </div>
-                        <div className="menu-btn" onClick={() => setMenuOpen(true)}>☰</div>
-                    </nav>
-                    
-                    <div className={`drawer-overlay no-print ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}></div>
-                    <div className={`drawer no-print ${menuOpen ? 'open' : ''}`}>
-                        <div className="drawer-header">
-                            <div className="logo">Menu</div>
-                            <div className="close-btn" onClick={() => setMenuOpen(false)}>✕</div>
-                        </div>
-                        {!session ? (
-                            <>
-                                <div className="drawer-link" onClick={() => navigateTo('home')}>Product</div>
-                                <div className="drawer-link" onClick={() => navigateTo('pricing')}>Pricing</div>
-                                <div className="drawer-link" onClick={() => navigateTo('auth')}>Sign In</div>
-                            </>
-                        ) : (
-                            <div className="drawer-link" onClick={handleLogout}>Log Out</div>
-                        )}
+  const urlParams = new URLSearchParams(window.location.search);
+  const signId = urlParams.get('sign');
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      if (session) loadProfile(session.user.id);
+      else setLoading(false);
+    });
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+      if (session) loadProfile(session.user.id);
+      else { setProfile(null); setLoading(false); }
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const loadProfile = async (userId) => {
+    const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle();
+    setProfile(data);
+    setLoading(false);
+  };
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    setSession(null);
+    setProfile(null);
+    setCurrentPage('home');
+    setMenuOpen(false);
+  };
+
+  const navigateTo = (page) => { setCurrentPage(page); setMenuOpen(false); window.scrollTo(0, 0); };
+
+  if (signId) {
+    if (loading) return <div className="container"><h2>Loading...</h2></div>;
+    if (!session) return <AuthPage onLogin={setSession} isSigning={true} signId={signId} />;
+    return <SigningPage agreementId={signId} session={session} />;
+  }
+
+  const renderPage = () => {
+    if (session) {
+      if (session.user.email === OWNER_EMAIL && currentPage === 'owner') return <OwnerPanel />;
+      if (!profile) return <ProfileSetupPage session={session} onComplete={() => loadProfile(session.user.id)} />;
+      if (currentPage === 'profile') return <ProfilePage session={session} profile={profile} onUpdate={() => loadProfile(session.user.id)} />;
+      return <UserDashboard session={session} profile={profile} navigateTo={navigateTo} />;
+    }
+    switch(currentPage) {
+      case 'home': return <HomePage navigateTo={navigateTo} />;
+      case 'pricing': return <PricingPage navigateTo={navigateTo} />;
+      case 'about': return <AboutPage />;
+      case 'faq': return <FAQPage />;
+      case 'auth': return <AuthPage onLogin={setSession} />;
+      default: return <HomePage navigateTo={navigateTo} />;
+    }
+  };
+
+  return (
+    <div>
+      <nav className="no-print">
+        <div className="logo" onClick={() => navigateTo(session ? 'dashboard' : 'home')}>Shannon</div>
+        <div className="nav-links">
+          <span onClick={() => navigateTo('home')}>Home</span>
+          <span onClick={() => navigateTo('about')}>About</span>
+          <span onClick={() => navigateTo('faq')}>FAQ</span>
+          <span onClick={() => navigateTo('pricing')}>Pricing</span>
+          <a href={RECEIPTS_URL} target="_blank" rel="noopener">Receipts ↗</a>
+          {!session ? (
+            <span className="nav-cta" onClick={() => navigateTo('auth')}>Sign In</span>
+          ) : (
+            <>
+              {session.user.email === OWNER_EMAIL && <span onClick={() => navigateTo('owner')}>Owner</span>}
+              <span onClick={() => navigateTo('profile')}>Profile</span>
+              <span onClick={handleLogout}>Log Out</span>
+            </>
+          )}
+        </div>
+        <div className="menu-btn" onClick={() => setMenuOpen(true)}>☰</div>
+      </nav>
+
+      <div className={`drawer-overlay no-print ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}></div>
+      <div className={`drawer no-print ${menuOpen ? 'open' : ''}`}>
+        <div className="drawer-header">
+          <div className="logo">Menu</div>
+          <div style={{cursor:'pointer',fontSize:'1.5rem'}} onClick={() => setMenuOpen(false)}>✕</div>
+        </div>
+        <div className="drawer-link" onClick={() => navigateTo('home')}>Home</div>
+        <div className="drawer-link" onClick={() => navigateTo('about')}>About</div>
+        <div className="drawer-link" onClick={() => navigateTo('faq')}>FAQ</div>
+        <div className="drawer-link" onClick={() => navigateTo('pricing')}>Pricing</div>
+        <a className="drawer-link" href={RECEIPTS_URL} target="_blank" rel="noopener" style={{color:'inherit',textDecoration:'none'}}>Receipts ↗</a>
+        {!session ? (
+          <div className="drawer-link" onClick={() => navigateTo('auth')}>Sign In</div>
+        ) : (
+          <>
+            <div className="drawer-link" onClick={() => navigateTo('profile')}>Profile</div>
+            <div className="drawer-link" onClick={handleLogout}>Log Out</div>
+          </>
+        )}
+      </div>
+
+      {renderPage()}
+
+      <footer className="no-print">
+        <p>© 2026 Shannon. A KTY Group Company.</p>
+        <p style={{marginTop:'8px'}}>Sister product: <a href={RECEIPTS_URL} target="_blank" rel="noopener" style={{color:'var(--accent)', textDecoration:'none', fontWeight:'600'}}>Receipts ↗</a> · Contact: <a href="mailto:vision.ktygroup@gmail.com" style={{color:'var(--text)', fontWeight:'600', textDecoration:'none'}}>vision.ktygroup@gmail.com</a></p>
+      </footer>
+    </div>
+  );
+}
+
+// ============ HOME ============
+function HomePage({ navigateTo }) {
+  const [leaderboard, setLeaderboard] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => { loadLeaderboard(); }, []);
+
+  const loadLeaderboard = async () => {
+    const { data } = await supabase.from('agreements').select('created_by').eq('status', 'sealed');
+    if (!data) { setLoading(false); return; }
+    const counts = {};
+    data.forEach(a => { if (a.created_by) counts[a.created_by] = (counts[a.created_by] || 0) + 1; });
+    const top3 = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    if (top3.length === 0) { setLeaderboard([]); setLoading(false); return; }
+
+    const { data: profiles } = await supabase.from('profiles').select('*').in('id', top3.map(t => t[0]));
+    const combined = top3.map(([userId, count]) => ({
+      profile: profiles?.find(x => x.id === userId), count
+    })).filter(x => x.profile);
+    setLeaderboard(combined);
+    setLoading(false);
+  };
+
+  return (
+    <div className="container">
+      <div className="video-label">Watch Demo</div>
+      <div className="video-container">
+        <iframe src="https://www.youtube.com/embed/evzp5b00V18?autoplay=0&controls=1" title="Shannon Demo" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen></iframe>
+      </div>
+
+      <div className="eyebrow">The trust layer for agreements</div>
+      <h1>Stop arguing.<br/>Start proving.</h1>
+      <p className="hook">"He said it was a partnership. She said it was a favor. Without proof, it's just a broken promise."</p>
+      <p>Shannon provides cryptographic proof of who agreed to what, and exactly when. Protect your revenue from bad clients and fake signatures. Free tier: 5 agreements per month.</p>
+
+      <div style={{display: 'flex', gap: '16px', marginBottom: '48px', flexWrap: 'wrap'}}>
+        <button onClick={() => navigateTo('auth')}>Create Free Account</button>
+        <button className="btn-outline" onClick={() => navigateTo('pricing')}>View Plans</button>
+      </div>
+
+      <div className="card">
+        <h2>🏆 Top Agreement Makers</h2>
+        <p style={{marginBottom:'24px', fontSize:'0.9rem'}}>Ranked by sealed agreements. Free users included.</p>
+        {loading ? (
+          <p style={{textAlign:'center',color:'var(--muted)'}}>Loading...</p>
+        ) : leaderboard.length === 0 ? (
+          <p style={{textAlign:'center',color:'var(--muted)'}}>No sealed agreements yet. Be the first!</p>
+        ) : leaderboard.map((entry, i) => (
+          <div key={i} className="leaderboard-item">
+            <div className="leaderboard-rank">{i === 0 ? '🥇' : i === 1 ? '🥈' : '🥉'}</div>
+            <div className="leaderboard-avatar">
+              {entry.profile.avatar_url ? <img src={entry.profile.avatar_url} alt="" /> : getInitials(entry.profile.display_name || entry.profile.handle)}
+            </div>
+            <div className="leaderboard-info">
+              <div className="name">{entry.profile.display_name || entry.profile.handle}</div>
+              <div className="handle">@{entry.profile.handle}</div>
+              {entry.profile.tagline && <div className="tagline">"{entry.profile.tagline}"</div>}
+            </div>
+            <div className="leaderboard-count">{entry.count}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="card">
+        <h3>Why Shannon?</h3>
+        <p>In the Web3 and freelance economy, trust is everything. Shannon forces both parties to verify their identity before sealing an agreement. Once it's sealed, it cannot be altered, denied, or erased.</p>
+        <ul style={{listStyle: 'none', padding: 0, color: 'var(--text)'}}>
+          <li style={{marginBottom: '12px'}}>✅ <strong>Two-Party Verification:</strong> Both sides must log in.</li>
+          <li style={{marginBottom: '12px'}}>✅ <strong>Cryptographic Seals:</strong> Unique, unchangeable proof.</li>
+          <li style={{marginBottom: '12px'}}>✅ <strong>Professional PDFs:</strong> Download clean records for your files.</li>
+        </ul>
+      </div>
+
+      <div className="card" style={{background:'#eff6ff', borderColor:'var(--accent)'}}>
+        <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:'16px'}}>
+          <div style={{flex:1, minWidth:'200px'}}>
+            <h3 style={{marginBottom:'8px'}}>Need work receipts, not agreements?</h3>
+            <p style={{margin:0, fontSize:'0.9rem'}}>Receipts is our sister product — proving what work was actually delivered. Free forever, no limits.</p>
+          </div>
+          <a href={RECEIPTS_URL} target="_blank" rel="noopener" style={{textDecoration:'none'}}>
+            <button>Visit Receipts ↗</button>
+          </a>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============ ABOUT ============
+function AboutPage() {
+  return (
+    <div className="container">
+      <div className="eyebrow">About</div>
+      <h1>The trust layer for agreements.</h1>
+      <p className="hook">Handshakes were honest once. Then the internet happened.</p>
+
+      <div className="card">
+        <h3>Why we built this</h3>
+        <p>The modern economy runs on trust. But trust doesn't scale — and it doesn't survive distance, anonymity, or bad-faith actors.</p>
+        <p>Shannon replaces fragile handshake trust with cryptographic proof: who agreed to what, and exactly when. Once sealed, it cannot be altered, denied, or erased.</p>
+        <p>This is the infrastructure layer for agreements in the crypto era — for freelancers, agencies, DAOs, and eventually AI agents that need to prove their commitments.</p>
+      </div>
+
+      <div className="card">
+        <h3>What we believe</h3>
+        <ul style={{listStyle:'none', padding:0}}>
+          <li style={{padding:'12px 0', borderBottom:'1px solid var(--border)'}}><strong>Proof beats promises.</strong> Every agreement should be verifiable.</li>
+          <li style={{padding:'12px 0', borderBottom:'1px solid var(--border)'}}><strong>Both parties must consent.</strong> No one-sided seals.</li>
+          <li style={{padding:'12px 0', borderBottom:'1px solid var(--border)'}}><strong>Cryptographic, not bureaucratic.</strong> No lawyers required.</li>
+          <li style={{padding:'12px 0'}}><strong>Agents are coming.</strong> AI will need to prove what it agreed to. Shannon is the primitive.</li>
+        </ul>
+      </div>
+
+      <div className="card" style={{background:'#eff6ff', borderColor:'var(--accent)'}}>
+        <h3>Our two products</h3>
+        <p><strong>Shannon</strong> proves <em>what was agreed</em>. <strong>Receipts</strong> proves <em>what happened</em>.</p>
+        <p>Together they form a complete trust layer — for humans today, and AI agents tomorrow.</p>
+        <a href={RECEIPTS_URL} target="_blank" rel="noopener" style={{textDecoration:'none'}}><button>Visit Receipts ↗</button></a>
+      </div>
+    </div>
+  );
+}
+
+// ============ FAQ ============
+function FAQPage() {
+  const [open, setOpen] = useState(null);
+  const faqs = [
+    { q: "What is Shannon?", a: "Shannon is a cryptographically sealed agreement maker. You write the terms, the other party reviews and signs. Once sealed, the agreement cannot be altered, denied, or erased — it's permanent proof of who agreed to what, and when." },
+    { q: "Do I need a wallet or crypto account?", a: "No. Shannon uses only email and password. No wallet, no MetaMask, no blockchain, no gas fees. Works in any browser." },
+    { q: "Is it free?", a: "Yes — free tier includes 5 agreements per month. Paid plans unlock higher limits: Individual ($19.99/mo, 15 agreements), Agency ($99.99/mo, 25 per account), and Enterprise (custom)." },
+    { q: "How do both parties sign?", a: "You create the agreement and send the link. The other party must log in with the exact email address you entered. Only they can accept or deny. This ensures both parties actually consent." },
+    { q: "What's the cryptographic seal?", a: "When an agreement is sealed, Shannon generates a unique fingerprint (hash) of the agreement text plus a timestamp. This proves the agreement existed exactly as written, at exactly that moment." },
+    { q: "Can I export the agreement as PDF?", a: "Yes — once sealed, you can download a professional PDF that includes both parties' details, the terms, the signatures, and the cryptographic fingerprint." },
+    { q: "What's the connection to Receipts?", a: "Receipts is our sister product for verified work receipts — proving what was actually delivered. Shannon proves what was agreed; Receipts proves what happened. Together they form a complete trust layer." },
+    { q: "Who is behind Shannon?", a: "Shannon is built by Kang Tae Yul, a 14-year-old builder who got tired of watching honest people lose money to dishonest clients. Contact: vision.ktygroup@gmail.com" }
+  ];
+
+  return (
+    <div className="container">
+      <div className="eyebrow">FAQ</div>
+      <h1>Questions, answered.</h1>
+      <p className="hook">Everything you might wonder about Shannon, in plain English.</p>
+
+      <div className="card" style={{padding:'0 32px'}}>
+        {faqs.map((f, i) => (
+          <div key={i} className={`faq-item ${open === i ? 'open' : ''}`}>
+            <button className="faq-q" onClick={() => setOpen(open === i ? null : i)}>
+              <span>{f.q}</span>
+              <span className="faq-icon">+</span>
+            </button>
+            <div className="faq-a"><p style={{marginTop:'12px'}}>{f.a}</p></div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ============ PRICING ============
+function PricingPage({ navigateTo }) {
+  return (
+    <div className="container">
+      <h1 style={{textAlign: 'center', marginBottom: '12px'}}>Protect your business.</h1>
+      <p style={{textAlign: 'center', marginBottom: '48px'}}>Simple, transparent pricing. Free tier includes 5 agreements per month.</p>
+
+      <div className="plans">
+        <div className="plan-card">
+          <h3>Free</h3>
+          <p>For trying it out.</p>
+          <h1>$0<span style={{fontSize: '1rem', color: 'var(--muted)'}}>/mo</span></h1>
+          <ul>
+            <li>✓ 5 agreements / month</li>
+            <li>✓ Cryptographic seals</li>
+            <li>✓ PDF export</li>
+            <li>✓ Public leaderboard</li>
+          </ul>
+          <button onClick={() => navigateTo('auth')}>Get Started</button>
+        </div>
+        <div className="plan-card">
+          <h3>Individual</h3>
+          <p>For solo freelancers.</p>
+          <h1>$19.99<span style={{fontSize: '1rem', color: 'var(--muted)'}}>/mo</span></h1>
+          <ul>
+            <li>✓ 1 Account</li>
+            <li>✓ 15 Agreements / month</li>
+            <li>✓ Permanent digital seals</li>
+            <li>✓ PDF export</li>
+          </ul>
+          <button onClick={() => navigateTo('auth')}>Get Started</button>
+        </div>
+        <div className="plan-card popular">
+          <div style={{position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'var(--text)', color: '#fff', padding: '4px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold'}}>MOST POPULAR</div>
+          <h3>Agency</h3>
+          <p>For small teams and studios.</p>
+          <h1>$99.99<span style={{fontSize: '1rem', color: 'var(--muted)'}}>/mo</span></h1>
+          <ul>
+            <li>✓ 5 Separate Accounts</li>
+            <li>✓ 25 Agreements per account</li>
+            <li>✓ Permanent digital seals</li>
+            <li>✓ Priority support</li>
+          </ul>
+          <button onClick={() => navigateTo('auth')}>Get Started</button>
+        </div>
+      </div>
+
+      <div className="plan-card" style={{marginTop:'24px'}}>
+        <h3>Enterprise</h3>
+        <p>For large corporations.</p>
+        <h1>Custom</h1>
+        <ul>
+          <li>✓ Custom Accounts</li>
+          <li>✓ Custom Agreements</li>
+          <li>✓ Cryptographically sealed</li>
+          <li>✓ Everything is custom</li>
+        </ul>
+        <a href="mailto:vision.ktygroup@gmail.com?subject=Enterprise Plan Inquiry" style={{textDecoration: 'none'}}><button className="btn-outline">Contact Sales</button></a>
+      </div>
+
+      <div className="card" style={{marginTop: '40px', background: 'var(--bg)', borderColor: 'var(--text)'}}>
+        <h3 style={{textAlign: 'center'}}>How to Activate Your Plan</h3>
+        <div style={{maxWidth: '600px', margin: '0 auto', marginTop: '24px'}}>
+          <p style={{fontWeight: '600', color: 'var(--text)', marginBottom: '8px'}}>1. Send Payment</p>
+          <p style={{fontSize: '0.95rem'}}>Send the exact amount (USDT TRC-20) to our official Trust Wallet:</p>
+          <div style={{fontFamily:'monospace', background:'var(--bg)', padding:'16px', borderRadius:'6px', textAlign:'center', margin:'16px 0', border:'1px solid var(--border)', wordBreak:'break-all', color:'var(--accent)', fontWeight:'600'}}>{TRUST_WALLET}</div>
+          <p style={{fontWeight: '600', color: 'var(--text)', marginBottom: '8px', marginTop: '24px'}}>2. Create Your Account</p>
+          <p style={{fontSize: '0.95rem'}}>Sign up on Shannon using your email address.</p>
+          <p style={{fontWeight: '600', color: 'var(--text)', marginBottom: '8px', marginTop: '24px'}}>3. Email Us</p>
+          <p style={{fontSize: '0.95rem'}}>Email <strong>vision.ktygroup@gmail.com</strong> with your Transaction Hash (TXID) and the email you used to sign up.</p>
+          <p style={{fontWeight: '600', color: 'var(--text)', marginBottom: '8px', marginTop: '24px'}}>4. Get Activated</p>
+          <p style={{fontSize: '0.95rem'}}>We will manually verify the payment and activate your account within 24 hours.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ============ AUTH ============
+function AuthPage({ onLogin, isSigning, signId }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isLogin, setIsLogin] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleAuth = async (e) => {
+    e.preventDefault(); setLoading(true); setError('');
+    if (isLogin) {
+      const { error, data } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setError(error.message);
+      else {
+        if (isSigning) window.location.href = `/?sign=${signId}`;
+        else onLogin(data.session);
+      }
+    } else {
+      const { error, data } = await supabase.auth.signUp({ email, password });
+      if (error) setError(error.message);
+      else if (data.session) {
+        if (isSigning) window.location.href = `/?sign=${signId}`;
+        else onLogin(data.session);
+      } else {
+        setError('Check your email to confirm your account, then log in.');
+        setIsLogin(true);
+      }
+    }
+    setLoading(false);
+  };
+
+  return (
+    <div className="container" style={{display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
+      <div className="card" style={{width: '100%', maxWidth: '400px', marginTop: '40px'}}>
+        <h2 style={{textAlign: 'center', marginBottom: '24px'}}>{isLogin ? 'Welcome back' : 'Create an account'}</h2>
+        {isSigning && <p style={{textAlign: 'center', color: 'var(--accent)', marginBottom: '16px', fontSize: '0.9rem', fontWeight: '600'}}>Log in to review and sign this agreement.</p>}
+        {error && <p style={{color: 'var(--danger)', fontSize: '0.9rem', marginBottom: '16px', padding: '10px', background: '#fee2e2', borderRadius: '6px'}}>{error}</p>}
+        <form onSubmit={handleAuth}>
+          <label>Email</label>
+          <input type="email" placeholder="you@example.com" value={email} onChange={e => setEmail(e.target.value)} required />
+          <label>Password</label>
+          <input type="password" placeholder="At least 6 characters" value={password} onChange={e => setPassword(e.target.value)} required minLength={6} />
+          <button type="submit" disabled={loading} style={{width: '100%', marginTop: '8px'}}>{loading ? 'Processing...' : (isLogin ? 'Log In' : 'Sign Up')}</button>
+        </form>
+        <p style={{textAlign: 'center', marginTop: '24px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '600', color: 'var(--accent)'}} onClick={() => { setIsLogin(!isLogin); setError(''); }}>
+          {isLogin ? "Don't have an account? Sign up" : "Already have an account? Log in"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+// ============ PROFILE SETUP ============
+function ProfileSetupPage({ session, onComplete }) {
+  const [handle, setHandle] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [bio, setBio] = useState('');
+  const [tagline, setTagline] = useState('');
+  const [avatarFile, setAvatarFile] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+
+  const handleSave = async (e) => {
+    e.preventDefault(); setError('');
+    const cleanHandle = handle.toLowerCase().replace(/[^a-z0-9-]/g, '');
+    if (cleanHandle.length < 3) { setError('Handle must be at least 3 characters'); return; }
+    setSaving(true);
+
+    let avatarUrl = null;
+    if (avatarFile) {
+      const ext = avatarFile.name.split('.').pop();
+      const path = `${session.user.id}.${ext}`;
+      const { error: upErr } = await supabase.storage.from('avatars').upload(path, avatarFile, { upsert: true });
+      if (!upErr) {
+        const { data: urlData } = supabase.storage.from('avatars').getPublicUrl(path);
+        avatarUrl = urlData.publicUrl;
+      }
+    }
+
+    const { error: insertErr } = await supabase.from('profiles').insert({
+      id: session.user.id, handle: cleanHandle,
+      display_name: displayName || cleanHandle,
+      bio, tagline, avatar_url: avatarUrl
+    });
+
+    if (insertErr) {
+      setError(insertErr.message.includes('duplicate') ? 'That handle is taken. Try another.' : insertErr.message);
+      setSaving(false); return;
+    }
+    setSaving(false); onComplete();
+  };
+
+  return (
+    <div className="container">
+      <div className="card" style={{maxWidth:'500px', margin:'40px auto'}}>
+        <h2>Create your profile</h2>
+        <p style={{fontSize:'0.9rem'}}>This is how you'll appear to clients and on the leaderboard.</p>
+        {error && <p style={{color:'var(--danger)', fontSize:'0.9rem', padding:'10px', background:'#fee2e2', borderRadius:'6px'}}>{error}</p>}
+        <form onSubmit={handleSave}>
+          <label>Handle (unique)</label>
+          <input type="text" placeholder="kangtaeyul" value={handle} onChange={e => setHandle(e.target.value)} required />
+          <p style={{fontSize:'0.8rem', color:'var(--muted)', marginTop:'-8px', marginBottom:'12px'}}>Your handle: @{handle || 'your-handle'}</p>
+
+          <label>Display name</label>
+          <input type="text" placeholder="Kang Tae Yul" value={displayName} onChange={e => setDisplayName(e.target.value)} />
+
+          <label>Short bio</label>
+          <textarea placeholder="Founder, negotiator, builder." rows="2" value={bio} onChange={e => setBio(e.target.value)} />
+
+          <label>One-line tagline (optional)</label>
+          <input type="text" placeholder="Protecting honest deals" value={tagline} onChange={e => setTagline(e.target.value)} />
+
+          <label>Profile picture (optional)</label>
+          <input type="file" accept="image/*" onChange={e => setAvatarFile(e.target.files[0])} />
+
+          <button type="submit" disabled={saving} style={{width:'100%', marginTop:'16px'}}>{saving ? 'Saving...' : 'Create Profile'}</button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// ============ PROFILE PAGE ============
+function ProfilePage({ session, profile }) {
+  const [editing, setEditing] = useState(false);
+  const [bio, setBio] = useState(profile.bio || '');
+  const [tagline, setTagline] = useState(profile.tagline || '');
+  const [saving, setSaving] = useState(false);
+
+  const save = async () => {
+    setSaving(true);
+    await supabase.from('profiles').update({ bio, tagline }).eq('id', session.user.id);
+    setSaving(false); setEditing(false); window.location.reload();
+  };
+
+  return (
+    <div className="container">
+      <div className="card">
+        <div className="profile-header">
+          <div className="profile-avatar-large">
+            {profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : getInitials(profile.display_name || profile.handle)}
+          </div>
+          <div style={{flex:1}}>
+            <h2 style={{margin:0}}>{profile.display_name || profile.handle}</h2>
+            <p style={{margin:0, color:'var(--muted)'}}>@{profile.handle}</p>
+            {profile.tagline && <p style={{margin:'8px 0 0', fontStyle:'italic'}}>"{profile.tagline}"</p>}
+          </div>
+        </div>
+        {editing ? (
+          <div style={{marginTop:'24px'}}>
+            <label>Bio</label>
+            <textarea value={bio} onChange={e => setBio(e.target.value)} rows="3" />
+            <label>Tagline</label>
+            <input value={tagline} onChange={e => setTagline(e.target.value)} />
+            <div style={{display:'flex', gap:'12px', marginTop:'16px'}}>
+              <button className="btn-outline" onClick={() => setEditing(false)}>Cancel</button>
+              <button onClick={save} disabled={saving}>{saving ? 'Saving...' : 'Save'}</button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {profile.bio && <p style={{marginTop:'20px'}}>{profile.bio}</p>}
+            <button className="btn-outline" onClick={() => setEditing(true)} style={{marginTop:'16px'}}>Edit Profile</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ============ USER DASHBOARD ============
+function UserDashboard({ session, profile, navigateTo }) {
+  const [createdAgreements, setCreatedAgreements] = useState([]);
+  const [signedAgreements, setSignedAgreements] = useState([]);
+  const [partyBEmail, setPartyBEmail] = useState('');
+  const [text, setText] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [activeTab, setActiveTab] = useState('created');
+  const [currentView, setCurrentView] = useState('list');
+  const [selectedAgreement, setSelectedAgreement] = useState(null);
+
+  useEffect(() => { fetchAgreements(); }, []);
+
+  const fetchAgreements = async () => {
+    const { data: created } = await supabase.from('agreements').select('*').eq('created_by', session.user.id).order('created_at', { ascending: false });
+    if (created) setCreatedAgreements(created);
+    const { data: signed } = await supabase.from('agreements').select('*').eq('party_b_wallet', session.user.email).order('created_at', { ascending: false });
+    if (signed) setSignedAgreements(signed);
+  };
+
+  const createAgreement = async (e) => {
+    e.preventDefault(); setSubmitting(true);
+    const hash = btoa(text + Date.now()).substring(0, 16);
+    const { error } = await supabase.from('agreements').insert({
+      party_a_wallet: session.user.email,
+      party_b_wallet: partyBEmail.toLowerCase().trim(),
+      agreement_text: text,
+      agreement_hash: hash,
+      created_by: session.user.id,
+      status: 'pending',
+      party_b_status: 'pending'
+    });
+    if (error) alert(error.message);
+    else { setText(''); setPartyBEmail(''); fetchAgreements(); setCurrentView('list'); }
+    setSubmitting(false);
+  };
+
+  const printPDF = (agreement) => { setSelectedAgreement(agreement); setTimeout(() => window.print(), 500); };
+
+  const copyLink = (id) => { navigator.clipboard.writeText(`${window.location.origin}/?sign=${id}`); alert("Link copied!"); };
+  const sendWhatsApp = (id) => {
+    const link = `${window.location.origin}/?sign=${id}`;
+    const msg = `Please review and sign this agreement on Shannon: ${link}`;
+    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+  };
+  const sendTelegram = (id) => {
+    const url = `${window.location.origin}/?sign=${id}`;
+    const text = 'Please review and sign this agreement on Shannon';
+    window.open(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(text)}`, '_blank');
+  };
+  const sendX = (id) => {
+    const url = `${window.location.origin}/?sign=${id}`;
+    const text = 'Please review and sign this agreement on Shannon';
+    window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(url)}`, '_blank');
+  };
+  const sendEmail = (id, email) => {
+    const url = `${window.location.origin}/?sign=${id}`;
+    window.location.href = `mailto:${email}?subject=Please sign this Shannon agreement&body=Hi,%0A%0APlease review and sign this agreement: ${encodeURIComponent(url)}`;
+  };
+
+  return (
+    <div className="container">
+      <div className="no-print">
+        <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'32px', flexWrap:'wrap', gap:'16px'}}>
+          <div>
+            <h2 style={{margin:0}}>Dashboard</h2>
+            <p style={{margin:0, fontSize:'0.9rem'}}>@{profile.handle} · {createdAgreements.filter(a => a.status === 'sealed').length} sealed agreements</p>
+          </div>
+          <button onClick={() => { setCurrentView('create'); window.scrollTo(0,0); }}>+ New Agreement</button>
+        </div>
+
+        {currentView === 'create' && (
+          <div className="card" style={{maxWidth:'600px', margin:'0 auto'}}>
+            <h3>New Agreement</h3>
+            <form onSubmit={createAgreement}>
+              <label>Party B Email</label>
+              <input type="email" placeholder="client@example.com" value={partyBEmail} onChange={e => setPartyBEmail(e.target.value)} required />
+              <label>Terms of Agreement</label>
+              <textarea placeholder="Describe the work, payment, deadlines..." rows="5" value={text} onChange={e => setText(e.target.value)} required />
+              <div style={{display:'flex', gap:'12px', marginTop:'16px'}}>
+                <button type="button" className="btn-outline" onClick={() => setCurrentView('list')}>Cancel</button>
+                <button type="submit" disabled={submitting}>{submitting ? 'Creating...' : 'Create Agreement'}</button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {currentView === 'list' && (
+          <div>
+            <div className="tabs">
+              <button className={`tab ${activeTab === 'created' ? 'active' : ''}`} onClick={() => setActiveTab('created')}>Created</button>
+              <button className={`tab ${activeTab === 'signed' ? 'active' : ''}`} onClick={() => setActiveTab('signed')}>Sent to me</button>
+            </div>
+
+            {activeTab === 'created' && (
+              <div>
+                {createdAgreements.length === 0 && <p style={{textAlign:'center', marginTop:'40px'}}>You haven't created any agreements yet.</p>}
+                {createdAgreements.map(a => (
+                  <div key={a.id} className="card" style={{marginBottom:'16px'}}>
+                    <div style={{display:'flex', justifyContent:'space-between', marginBottom:'16px', flexWrap:'wrap', gap:'10px'}}>
+                      <div>
+                        <h3 style={{margin:0}}>To: {a.party_b_wallet}</h3>
+                        <p style={{margin:0, fontSize:'0.85rem'}}>Created: {new Date(a.created_at).toLocaleString()}</p>
+                      </div>
+                      <span className={`pill ${a.status}`}>{a.status}</span>
                     </div>
-                    {renderPage()}
-                    <footer className="no-print">
-                        <p>© 2026 Shannon. A KTY Group Company.</p>
-                        <p>Contact: <a href="mailto:vision.ktygroup@gmail.com" style={{color: 'var(--text)', fontWeight: '600', textDecoration: 'none'}}>vision.ktygroup@gmail.com</a></p>
-                    </footer>
-                </div>
-            );
-        }
+                    <p style={{color:'var(--text)', fontStyle:'italic', marginBottom:'16px'}}>"{a.agreement_text}"</p>
+                    {a.status === 'pending' && (
+                      <div style={{display:'flex', gap:'8px', flexWrap:'wrap'}}>
+                        <button className="btn-outline" style={{padding:'8px 14px', fontSize:'0.85rem'}} onClick={() => copyLink(a.id)}>Copy Link</button>
+                        <button className="btn-wa" style={{padding:'8px 14px', fontSize:'0.85rem'}} onClick={() => sendWhatsApp(a.id)}>WhatsApp</button>
+                        <button className="btn-outline" style={{padding:'8px 14px', fontSize:'0.85rem'}} onClick={() => sendTelegram(a.id)}>Telegram</button>
+                        <button className="btn-outline" style={{padding:'8px 14px', fontSize:'0.85rem'}} onClick={() => sendX(a.id)}>Post on X</button>
+                        <button className="btn-outline" style={{padding:'8px 14px', fontSize:'0.85rem'}} onClick={() => sendEmail(a.id, a.party_b_wallet)}>Email</button>
+                      </div>
+                    )}
+                    {a.status === 'sealed' && (
+                      <button className="btn-success" style={{padding:'8px 14px', fontSize:'0.85rem'}} onClick={() => printPDF(a)}>Download PDF</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
 
-        function HomePage({ navigateTo }) {
-            return (
-                <div className="container">
-                    <div className="video-label">Free Demo</div>
-                    <div className="video-container">
-                        <iframe 
-                            src="https://www.youtube.com/embed/evzp5b00V18?autoplay=0&controls=1" 
-                            title="Shannon Demo"
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
-                            allowFullScreen>
-                        </iframe>
+            {activeTab === 'signed' && (
+              <div>
+                {signedAgreements.length === 0 && <p style={{textAlign:'center', marginTop:'40px'}}>No one has sent you an agreement yet.</p>}
+                {signedAgreements.map(a => (
+                  <div key={a.id} className="card" style={{marginBottom:'16px'}}>
+                    <div style={{display:'flex', justifyContent:'space-between', marginBottom:'16px', flexWrap:'wrap', gap:'10px'}}>
+                      <div>
+                        <h3 style={{margin:0}}>From: {a.party_a_wallet}</h3>
+                        <p style={{margin:0, fontSize:'0.85rem'}}>Created: {new Date(a.created_at).toLocaleString()}</p>
+                      </div>
+                      <span className={`pill ${a.status}`}>{a.status}</span>
                     </div>
+                    <p style={{color:'var(--text)', fontStyle:'italic', marginBottom:'16px'}}>"{a.agreement_text}"</p>
+                    {a.status === 'sealed' && (
+                      <button className="btn-success" style={{padding:'8px 14px', fontSize:'0.85rem'}} onClick={() => printPDF(a)}>Download PDF</button>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
 
-                    <h1>Stop arguing.<br/>Start proving.</h1>
-                    <p className="hook">"He said it was a partnership. She said it was a favor. Without proof, it's just a broken promise."</p>
-                    <p>Shannon provides cryptographic proof of who agreed to what, and exactly when. Protect your revenue from bad clients and fake signatures.</p>
-                    
-                    <div style={{display: 'flex', gap: '16px', marginBottom: '48px', flexWrap: 'wrap'}}>
-                        <button onClick={() => navigateTo('auth')}>Create Free Account</button>
-                        <button className="btn-outline" onClick={() => navigateTo('pricing')}>View Plans</button>
-                    </div>
+      <div id="print-section" style={{display:'none'}}>
+        {selectedAgreement && (
+          <div className="document-paper">
+            <h1>SHANNON AGREEMENT</h1>
+            <div className="field"><strong>Date Created:</strong><span className="underline">{new Date(selectedAgreement.created_at).toLocaleString()}</span></div>
+            {selectedAgreement.party_b_action_at && (
+              <div className="field"><strong>Date Signed:</strong><span className="underline">{new Date(selectedAgreement.party_b_action_at).toLocaleString()}</span></div>
+            )}
+            <div className="field"><strong>Party A:</strong><span className="underline">{selectedAgreement.party_a_wallet}</span></div>
+            <div className="field"><strong>Party B:</strong><span className="underline">{selectedAgreement.party_b_wallet}</span></div>
+            <div className="field"><strong>Terms:</strong><div className="agreement-text">"{selectedAgreement.agreement_text}"</div></div>
+            <div className="field"><strong>Status:</strong><span className="underline" style={{fontWeight:'bold', color: selectedAgreement.status === 'sealed' ? 'green' : 'red'}}>{selectedAgreement.status.toUpperCase()}</span></div>
+            <div className="field" style={{marginTop:'40px', fontSize:'0.85rem', color:'#666'}}><strong>Fingerprint:</strong> {selectedAgreement.agreement_hash}</div>
+            <div className="signatures">
+              <div className="signature-box">Party A Signature<br/><br/><br/><span style={{fontFamily:'monospace'}}>{selectedAgreement.party_a_wallet}</span></div>
+              <div className="signature-box">Party B Signature<br/><br/><br/><span style={{fontFamily:'monospace'}}>{selectedAgreement.party_b_wallet}</span></div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
-                    <div className="card" style={{marginTop: '40px'}}>
-                        <h3>Why Shannon?</h3>
-                        <p>In the Web3 and freelance economy, trust is everything. Shannon forces both parties to verify their identity before sealing an agreement. Once it's sealed, it cannot be altered, denied, or erased.</p>
-                        <ul style={{listStyle: 'none', padding: 0, color: 'var(--text)'}}>
-                            <li style={{marginBottom: '12px'}}>✅ <strong>Two-Party Verification:</strong> Both sides must log in.</li>
-                            <li style={{marginBottom: '12px'}}>✅ <strong>Cryptographic Seals:</strong> Unique, unchangeable proof.</li>
-                            <li style={{marginBottom: '12px'}}>✅ <strong>Professional PDFs:</strong> Download clean records for your files.</li>
-                        </ul>
-                    </div>
-                </div>
-            );
-        }
+// ============ SIGNING PAGE ============
+function SigningPage({ agreementId, session }) {
+  const [agreement, setAgreement] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-        function PricingPage({ navigateTo }) {
-            return (
-                <div className="container">
-                    <h1 style={{textAlign: 'center', marginBottom: '12px'}}>Protect your business.</h1>
-                    <p style={{textAlign: 'center', marginBottom: '48px'}}>Simple, transparent pricing for individuals, agencies, and enterprises.</p>
-                    
-                    <div className="plans">
-                        <div className="plan-card">
-                            <h3>Individual</h3>
-                            <p>For solo freelancers.</p>
-                            <h1>$19.99<span style={{fontSize: '1rem', color: 'var(--muted)'}}>/mo</span></h1>
-                            <ul>
-                                <li>✓ 1 Account</li>
-                                <li>✓ 15 Agreements / month</li>
-                                <li>✓ Permanent digital seals</li>
-                                <li>✓ PDF Export</li>
-                            </ul>
-                            <button onClick={() => navigateTo('auth')}>Get Started</button>
-                        </div>
-                        <div className="plan-card popular">
-                            <div style={{position: 'absolute', top: '-12px', left: '50%', transform: 'translateX(-50%)', background: 'var(--text)', color: '#fff', padding: '4px 12px', borderRadius: '20px', fontSize: '0.75rem', fontWeight: 'bold'}}>MOST POPULAR</div>
-                            <h3>Agency</h3>
-                            <p>For small teams and studios.</p>
-                            <h1>$99.99<span style={{fontSize: '1rem', color: 'var(--muted)'}}>/mo</span></h1>
-                            <ul>
-                                <li>✓ 5 Separate Accounts</li>
-                                <li>✓ 25 Agreements per account</li>
-                                <li>✓ Permanent digital seals</li>
-                                <li>✓ Priority support</li>
-                            </ul>
-                            <button onClick={() => navigateTo('auth')}>Get Started</button>
-                        </div>
-                        <div className="plan-card">
-                            <h3>Enterprise</h3>
-                            <p>For large corporations.</p>
-                            <h1>Custom</h1>
-                            <ul>
-                                <li>✓ Custom Accounts</li>
-                                <li>✓ Custom Agreements</li>
-                                <li>✓ Cryptographically sealed</li>
-                                <li>✓ Everything is custom</li>
-                            </ul>
-                            <a href="mailto:vision.ktygroup@gmail.com?subject=Enterprise Plan Inquiry" style={{textDecoration: 'none'}}><button className="btn-outline">Contact Sales</button></a>
-                        </div>
-                    </div>
+  useEffect(() => { fetchAgreement(); }, [agreementId]);
 
-                    <div className="card" style={{marginTop: '40px', background: 'var(--bg)', borderColor: 'var(--text)'}}>
-                        <h3 style={{textAlign: 'center'}}>How to Activate Your Plan</h3>
-                        <div style={{maxWidth: '600px', margin: '0 auto', marginTop: '24px'}}>
-                            <p style={{fontWeight: '600', color: 'var(--text)', marginBottom: '8px'}}>1. Send Payment</p>
-                            <p style={{fontSize: '0.95rem'}}>Send the exact amount (USDT TRC-20) to our official Trust Wallet:</p>
-                            <div className="wallet-box">{TRUST_WALLET}</div>
-                            
-                            <p style={{fontWeight: '600', color: 'var(--text)', marginBottom: '8px', marginTop: '24px'}}>2. Create Your Account</p>
-                            <p style={{fontSize: '0.95rem'}}>Sign up on Shannon using your email address.</p>
+  const fetchAgreement = async () => {
+    const { data, error } = await supabase.from('agreements').select('*').eq('id', agreementId).single();
+    if (error || !data) setError('Agreement not found.');
+    else if (data.party_b_wallet.toLowerCase() !== session.user.email.toLowerCase()) setError('Access Denied. This agreement was sent to a different email address.');
+    else setAgreement(data);
+    setLoading(false);
+  };
 
-                            <p style={{fontWeight: '600', color: 'var(--text)', marginBottom: '8px', marginTop: '24px'}}>3. Email Us</p>
-                            <p style={{fontSize: '0.95rem'}}>Email <strong>vision.ktygroup@gmail.com</strong> with your Transaction Hash (TXID) and the email you used to sign up.</p>
-                            
-                            <p style={{fontWeight: '600', color: 'var(--text)', marginBottom: '8px', marginTop: '24px'}}>4. Get Activated</p>
-                            <p style={{fontSize: '0.95rem'}}>We will manually verify the payment and activate your account within 24 hours.</p>
-                            
-                            <div style={{marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--border)'}}>
-                                <p style={{fontWeight: '600', color: 'var(--accent)'}}>Enterprise Inquiries:</p>
-                                <p style={{fontSize: '0.95rem'}}>Do not pay. Contact us directly at <strong>vision.ktygroup@gmail.com</strong> to discuss your specific requirements, and we will finalize a custom plan together.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            );
-        }
+  const handleSign = async (decision) => {
+    const { error } = await supabase.from('agreements').update({
+      party_b_status: decision,
+      status: decision === 'accepted' ? 'sealed' : 'denied',
+      party_b_action_at: new Date().toISOString()
+    }).eq('id', agreement.id);
+    if (error) alert("Error: " + error.message);
+    else setAgreement({ ...agreement, party_b_status: decision, status: decision === 'accepted' ? 'sealed' : 'denied', party_b_action_at: new Date().toISOString() });
+  };
 
-        function AuthPage({ onLogin, isSigning, signId }) {
-            const [email, setEmail] = useState('');
-            const [password, setPassword] = useState('');
-            const [isLogin, setIsLogin] = useState(true);
-            const [loading, setLoading] = useState(false);
+  if (loading) return <div className="container"><h2>Loading...</h2></div>;
+  if (error) return <div className="container"><h2 style={{color:'var(--danger)'}}>{error}</h2></div>;
 
-            const handleAuth = async (e) => {
-                e.preventDefault(); setLoading(true);
-                if (isLogin) {
-                    const { error, data } = await supabase.auth.signInWithPassword({ email, password });
-                    if (error) alert(error.message); 
-                    else {
-                        if (isSigning) window.location.href = `/?sign=${signId}`; 
-                        else onLogin(data.session);
-                    }
-                } else {
-                    const { error } = await supabase.auth.signUp({ email, password });
-                    if (error) alert(error.message); 
-                    else alert("Account created! You can now log in.");
-                }
-                setLoading(false);
-            };
+  return (
+    <div className="container">
+      <div className="no-print" style={{marginBottom:'24px', textAlign:'center'}}>
+        <h2>Review Agreement</h2>
+        <p>Please review the terms below. By clicking Accept, you agree to the terms.</p>
+      </div>
 
-            return (
-                <div className="container" style={{display: 'flex', justifyContent: 'center', alignItems: 'center'}}>
-                    <div className="card" style={{width: '100%', maxWidth: '400px', marginTop: '40px'}}>
-                        <h2 style={{textAlign: 'center', marginBottom: '24px'}}>{isLogin ? 'Welcome back' : 'Create an account'}</h2>
-                        {isSigning && <p style={{textAlign: 'center', color: 'var(--accent)', marginBottom: '16px', fontSize: '0.9rem', fontWeight: '600'}}>Log in to review and sign this agreement.</p>}
-                        <form onSubmit={handleAuth}>
-                            <input type="email" placeholder="Email address" value={email} onChange={e => setEmail(e.target.value)} required />
-                            <input type="password" placeholder="Password" value={password} onChange={e => setPassword(e.target.value)} required />
-                            <button type="submit" disabled={loading} style={{width: '100%', marginTop: '8px'}}>{loading ? 'Processing...' : (isLogin ? 'Log In' : 'Sign Up')}</button>
-                        </form>
-                        <p style={{textAlign: 'center', marginTop: '24px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: '600', color: 'var(--accent)'}} onClick={() => setIsLogin(!isLogin)}>
-                            {isLogin ? "Don't have an account? Sign up" : "Already have an account? Log in"}
-                        </p>
-                    </div>
-                </div>
-            );
-        }
+      <div className="document-paper">
+        <h1>SHANNON AGREEMENT</h1>
+        <div className="field"><strong>Date Created:</strong><span className="underline">{new Date(agreement.created_at).toLocaleString()}</span></div>
+        {agreement.party_b_action_at && (
+          <div className="field"><strong>Date Signed/Denied:</strong><span className="underline">{new Date(agreement.party_b_action_at).toLocaleString()}</span></div>
+        )}
+        <div className="field"><strong>Party A:</strong><span className="underline">{agreement.party_a_wallet}</span></div>
+        <div className="field"><strong>Party B:</strong><span className="underline">{agreement.party_b_wallet}</span></div>
+        <div className="field"><strong>Terms:</strong><div className="agreement-text">"{agreement.agreement_text}"</div></div>
+        <div className="field"><strong>Status:</strong><span className="underline" style={{fontWeight:'bold', color: agreement.status === 'sealed' ? 'green' : agreement.status === 'denied' ? 'red' : 'orange'}}>{agreement.status.toUpperCase()}</span></div>
+        <div className="field" style={{marginTop:'40px', fontSize:'0.85rem', color:'#666'}}><strong>Fingerprint:</strong> {agreement.agreement_hash}</div>
+        <div className="signatures">
+          <div className="signature-box">Party A Signature<br/><br/><br/><span style={{fontFamily:'monospace'}}>{agreement.party_a_wallet}</span></div>
+          <div className="signature-box">Party B Signature<br/><br/><br/><span style={{fontFamily:'monospace'}}>{agreement.party_b_wallet}</span></div>
+        </div>
+      </div>
 
-        function UserDashboard({ session }) {
-            const [isActive, setIsActive] = useState(false);
-            const [createdAgreements, setCreatedAgreements] = useState([]);
-            const [signedAgreements, setSignedAgreements] = useState([]);
-            const [partyBEmail, setPartyBEmail] = useState('');
-            const [partyBDetails, setPartyBDetails] = useState('');
-            const [partyADetails, setPartyADetails] = useState('');
-            const [text, setText] = useState('');
-            const [submitting, setSubmitting] = useState(false);
-            const [userPlan, setUserPlan] = useState('individual');
-            const [agreementCount, setAgreementCount] = useState(0);
-            const [limitReached, setLimitReached] = useState(false);
-            
-            const [activeTab, setActiveTab] = useState('created'); 
-            const [currentView, setCurrentView] = useState('list'); 
-            const [selectedAgreement, setSelectedAgreement] = useState(null);
+      <div className="no-print" style={{display:'flex', gap:'16px', maxWidth:'400px', margin:'0 auto', flexDirection:'column'}}>
+        {agreement.status === 'pending' ? (
+          <>
+            <button className="btn-success" onClick={() => handleSign('accepted')}>Accept & Sign</button>
+            <button className="btn-danger" onClick={() => handleSign('denied')}>Deny</button>
+          </>
+        ) : (
+          <div style={{textAlign:'center', padding:'20px', background:'#f1f5f9', borderRadius:'8px'}}>
+            <h3 style={{color: agreement.status === 'sealed' ? 'var(--success)' : 'var(--danger)'}}>
+              {agreement.status === 'sealed' ? '✓ Agreement Sealed' : 'Agreement Denied'}
+            </h3>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
 
-            useEffect(() => { fetchUserStatus(); fetchAgreements(); }, []);
-            useEffect(() => { const interval = setInterval(() => { fetchAgreements(); }, 5000); return () => clearInterval(interval); }, []);
+// ============ OWNER PANEL ============
+function OwnerPanel() {
+  const [users, setUsers] = useState([]);
+  useEffect(() => { fetchUsers(); }, []);
+  const fetchUsers = async () => {
+    const { data } = await supabase.from('users').select('*').order('created_at', { ascending: false });
+    if (data) setUsers(data);
+  };
+  const toggleActive = async (id, currentStatus) => {
+    const { error } = await supabase.from('users').update({ is_active: !currentStatus }).eq('id', id);
+    if (error) alert(error.message); else fetchUsers();
+  };
+  return (
+    <div className="container">
+      <h2 style={{marginBottom:'32px'}}>Owner Panel</h2>
+      <div className="card">
+        <h3 style={{marginBottom:'24px'}}>User Management</h3>
+        {users.map(u => (
+          <div key={u.id} style={{display:'flex', flexDirection:'column', gap:'12px', padding:'16px 0', borderBottom:'1px solid var(--border)'}}>
+            <div>
+              <p style={{margin:0, fontWeight:'600', fontSize:'1rem'}}>{u.email}</p>
+              <p style={{margin:0, fontSize:'0.85rem', color:'var(--muted)'}}>Agreements used: {u.agreements_count || 0}</p>
+            </div>
+            <div style={{display:'flex', gap:'12px', alignItems:'center', flexWrap:'wrap'}}>
+              <button onClick={() => toggleActive(u.id, u.is_active)} className={u.is_active ? "btn-success" : "btn-outline"} style={{padding:'8px 16px', fontSize:'0.85rem'}}>
+                {u.is_active ? "Active" : "Locked"}
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
-            const fetchUserStatus = async () => {
-                const { data } = await supabase.from('users').select('is_active, plan_type, agreements_count').eq('id', session.user.id).single();
-                if (data) {
-                    setIsActive(data.is_active);
-                    setUserPlan(data.plan_type || 'individual');
-                    setAgreementCount(data.agreements_count || 0);
-                    if (data.plan_type === 'individual' && data.agreements_count >= 15) setLimitReached(true);
-                    else if (data.plan_type === 'agency' && data.agreements_count >= 25) setLimitReached(true);
-                    else setLimitReached(false);
-                }
-            };
-
-            const fetchAgreements = async () => {
-                const { data: created } = await supabase.from('agreements').select('*').eq('created_by', session.user.id).order('created_at', { ascending: false });
-                if (created) setCreatedAgreements(created);
-
-                const { data: signed } = await supabase.from('agreements').select('*').eq('party_b_wallet', session.user.email).order('created_at', { ascending: false });
-                if (signed) setSignedAgreements(signed);
-            };
-
-            const createAgreement = async (e) => {
-                e.preventDefault();
-                if (!isActive) return alert("Your account is not active.");
-                if (limitReached) return alert("You have reached your agreement limit.");
-                setSubmitting(true);
-                
-                const hash = btoa(text + Date.now()).substring(0, 16);
-                const newId = crypto.randomUUID();
-
-                const { error } = await supabase.from('agreements').insert({
-                    id: newId,
-                    party_a_wallet: session.user.email, 
-                    party_b_wallet: partyBEmail, 
-                    agreement_text: text,
-                    agreement_hash: hash,
-                    created_by: session.user.id,
-                    status: 'pending',
-                    party_b_status: 'pending'
-                });
-
-                if (error) alert(error.message);
-                else {
-                    await supabase.from('users').update({ agreements_count: agreementCount + 1 }).eq('id', session.user.id);
-                    setText(''); setPartyBEmail(''); setPartyBDetails(''); setPartyADetails('');
-                    fetchUserStatus(); fetchAgreements(); setCurrentView('list');
-                }
-                setSubmitting(false);
-            };
-
-            const printPDF = (agreement) => {
-                setSelectedAgreement(agreement);
-                setTimeout(() => { window.print(); }, 500);
-            };
-
-            const sendWhatsApp = (id) => {
-                const link = `${window.location.origin}/?sign=${id}`;
-                const message = `Hi, I have sent you an agreement to sign on Shannon. Please click this secure link to review and accept: ${link}`;
-                window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
-            };
-
-            const copyLink = (id) => {
-                navigator.clipboard.writeText(`${window.location.origin}/?sign=${id}`);
-                alert("Link copied!");
-            };
-
-            return (
-                <div className="container">
-                    <div className="no-print">
-                        <div style={{display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px'}}>
-                            <div style={{display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px'}}>
-                                <div>
-                                    <h2 style={{margin: 0}}>Dashboard</h2>
-                                    <p style={{margin: 0, fontSize: '0.9rem'}}>Plan: <span style={{textTransform:'capitalize', fontWeight:'600', color: 'var(--text)'}}>{userPlan}</span> | Agreements: {agreementCount}</p>
-                                </div>
-                                {!isActive ? (
-                                    <div style={{background: '#fee2e2', color: '#991b1b', padding: '8px 16px', borderRadius: '6px', fontSize: '0.9rem', fontWeight: '500'}}>
-                                        Account Inactive
-                                    </div>
-                                ) : (
-                                    <button onClick={() => { setCurrentView('create'); window.scrollTo(0,0); }} disabled={limitReached}>
-                                        {limitReached ? 'Limit Reached' : '+ New Agreement'}
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-
-                        {currentView === 'create' && (
-                            <div className="card" style={{maxWidth: '600px', margin: '0 auto'}}>
-                                <h3 style={{marginBottom: '24px'}}>Draft New Agreement</h3>
-                                <form onSubmit={createAgreement}>
-                                    <label>Party A Details (Optional)</label>
-                                    <input type="text" placeholder="Your name or company" value={partyADetails} onChange={e => setPartyADetails(e.target.value)} disabled={!isActive} />
-                                    
-                                    <label>Party B Email</label>
-                                    <input type="email" placeholder="client@example.com" value={partyBEmail} onChange={e => setPartyBEmail(e.target.value)} required disabled={!isActive} />
-                                    
-                                    <label>Party B Details (Optional)</label>
-                                    <input type="text" placeholder="Client's name or company" value={partyBDetails} onChange={e => setPartyBDetails(e.target.value)} disabled={!isActive} />
-
-                                    <label>Terms of Agreement</label>
-                                    <textarea placeholder="Describe the work, payment, and deadlines..." rows="5" value={text} onChange={e => setText(e.target.value)} required disabled={!isActive} />
-                                    
-                                    <div style={{display: 'flex', gap: '12px', marginTop: '16px'}}>
-                                        <button type="button" className="btn-outline" onClick={() => setCurrentView('list')}>Cancel</button>
-                                        <button type="submit" disabled={!isActive || submitting}>{submitting ? 'Generating...' : 'Create Draft'}</button>
-                                    </div>
-                                </form>
-                            </div>
-                        )}
-
-                        {currentView === 'list' && (
-                            <div>
-                                <div className="tabs">
-                                    <button className={`tab ${activeTab === 'created' ? 'active' : ''}`} onClick={() => setActiveTab('created')}>My Created Agreements</button>
-                                    <button className={`tab ${activeTab === 'signed' ? 'active' : ''}`} onClick={() => setActiveTab('signed')}>Agreements Sent to Me</button>
-                                </div>
-
-                                {activeTab === 'created' && (
-                                    <div>
-                                        {createdAgreements.length === 0 && <p style={{textAlign: 'center', marginTop: '40px'}}>You haven't created any agreements yet.</p>}
-                                        {createdAgreements.map(a => (
-                                            <div key={a.id} className="card" style={{marginBottom: '16px'}}>
-                                                <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px'}}>
-                                                    <div>
-                                                        <h3 style={{margin: 0}}>To: {a.party_b_wallet}</h3>
-                                                        <p style={{margin: 0, fontSize: '0.85rem'}}>Created: {new Date(a.created_at).toLocaleString()}</p>
-                                                    </div>
-                                                    <div style={{padding: '4px 12px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '600', background: a.status === 'sealed' ? '#dcfce7' : a.status === 'denied' ? '#fee2e2' : '#fef9c3', color: a.status === 'sealed' ? '#166534' : a.status === 'denied' ? '#991b1b' : '#854d0e', height: 'fit-content'}}>
-                                                        {a.status.toUpperCase()}
-                                                    </div>
-                                                </div>
-                                                <p style={{color: 'var(--text)', fontStyle: 'italic', marginBottom: '24px'}}>"{a.agreement_text}"</p>
-                                                
-                                                <div style={{display: 'flex', gap: '12px', flexWrap: 'wrap'}}>
-                                                    <button className="btn-outline" style={{padding: '8px 16px', fontSize: '0.9rem'}} onClick={() => copyLink(a.id)}>Copy Link</button>
-                                                    <button className="btn-wa" style={{padding: '8px 16px', fontSize: '0.9rem'}} onClick={() => sendWhatsApp(a.id)}>WhatsApp</button>
-                                                    <button className="btn-success" style={{padding: '8px 16px', fontSize: '0.9rem'}} onClick={() => printPDF(a)}>Download PDF</button>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-
-                                {activeTab === 'signed' && (
-                                    <div>
-                                        {signedAgreements.length === 0 && <p style={{textAlign: 'center', marginTop: '40px'}}>No one has sent you an agreement yet.</p>}
-                                        {signedAgreements.map(a => (
-                                            <div key={a.id} className="card" style={{marginBottom: '16px'}}>
-                                                <div style={{display: 'flex', justifyContent: 'space-between', marginBottom: '16px', flexWrap: 'wrap', gap: '10px'}}>
-                                                    <div>
-                                                        <h3 style={{margin: 0}}>From: {a.party_a_wallet}</h3>
-                                                        <p style={{margin: 0, fontSize: '0.85rem'}}>Created: {new Date(a.created_at).toLocaleString()}</p>
-                                                        {a.party_b_action_at && (
-                                                            <p style={{margin: 0, fontSize: '0.85rem', fontWeight: 'bold', color: a.status === 'sealed' ? 'var(--success)' : 'var(--danger)'}}>
-                                                                You {a.status === 'sealed' ? 'accepted' : 'denied'} this on: {new Date(a.party_b_action_at).toLocaleString()}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                    <div style={{padding: '4px 12px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: '600', background: a.status === 'sealed' ? '#dcfce7' : a.status === 'denied' ? '#fee2e2' : '#fef9c3', color: a.status === 'sealed' ? '#166534' : a.status === 'denied' ? '#991b1b' : '#854d0e', height: 'fit-content'}}>
-                                                        {a.status.toUpperCase()}
-                                                    </div>
-                                                </div>
-                                                <p style={{color: 'var(--text)', fontStyle: 'italic', marginBottom: '24px'}}>"{a.agreement_text}"</p>
-                                                
-                                                <div style={{display: 'flex', gap: '12px', flexWrap: 'wrap'}}>
-                                                    <button className="btn-success" style={{padding: '8px 16px', fontSize: '0.9rem'}} onClick={() => printPDF(a)}>Download PDF</button>
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        )}
-                    </div>
-
-                    {/* HIDDEN PRINT SECTION */}
-                    <div id="print-section" style={{display: 'none'}}>
-                        {selectedAgreement && (
-                            <div className="document-paper">
-                                <h1>SHANNON AGREEMENT</h1>
-                                <div className="field">
-                                    <strong>Date Created:</strong>
-                                    <span className="underline">{new Date(selectedAgreement.created_at).toLocaleString()}</span>
-                                </div>
-                                {selectedAgreement.party_b_action_at && (
-                                    <div className="field">
-                                        <strong>Date Signed/Denied by Party B:</strong>
-                                        <span className="underline">{new Date(selectedAgreement.party_b_action_at).toLocaleString()}</span>
-                                    </div>
-                                )}
-                                <div className="field">
-                                    <strong>Party A (Creator):</strong>
-                                    <span className="underline">{selectedAgreement.party_a_wallet}</span>
-                                </div>
-                                <div className="field">
-                                    <strong>Party B (Signer):</strong>
-                                    <span className="underline">{selectedAgreement.party_b_wallet}</span>
-                                </div>
-                                <div className="field">
-                                    <strong>Terms of Agreement:</strong>
-                                    <div className="agreement-text">"{selectedAgreement.agreement_text}"</div>
-                                </div>
-                                <div className="field">
-                                    <strong>Status:</strong>
-                                    <span className="underline" style={{fontWeight: 'bold', color: selectedAgreement.status === 'sealed' ? 'green' : selectedAgreement.status === 'denied' ? 'red' : 'orange'}}>
-                                        {selectedAgreement.status.toUpperCase()}
-                                    </span>
-                                </div>
-                                <div className="field" style={{marginTop: '40px', fontSize: '0.85rem', color: '#666'}}>
-                                    <strong>Cryptographic Proof:</strong>
-                                    The unique fingerprint of this agreement is <strong>{selectedAgreement.agreement_hash}</strong>.
-                                </div>
-                                <div className="signatures">
-                                    <div className="signature-box">
-                                        Party A Signature<br/><br/><br/>
-                                        <span style={{fontFamily: 'monospace'}}>{selectedAgreement.party_a_wallet}</span>
-                                    </div>
-                                    <div className="signature-box">
-                                        Party B Signature<br/><br/><br/>
-                                        <span style={{fontFamily: 'monospace'}}>{selectedAgreement.party_b_wallet}</span>
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            );
-        }
-
-        function SigningPage({ agreementId, session }) {
-            const [agreement, setAgreement] = useState(null);
-            const [loading, setLoading] = useState(true);
-            const [error, setError] = useState('');
-
-            useEffect(() => { fetchAgreement(); }, [agreementId]);
-
-            const fetchAgreement = async () => {
-                const { data, error } = await supabase.from('agreements').select('*').eq('id', agreementId).single();
-                if (error || !data) setError('Agreement not found.');
-                else if (data.party_b_wallet.toLowerCase() !== session.user.email.toLowerCase()) setError('Access Denied. This agreement was sent to a different email address.');
-                else setAgreement(data);
-                setLoading(false);
-            };
-
-            const handleSign = async (decision) => {
-                const { error } = await supabase.from('agreements')
-                    .update({ 
-                        party_b_status: decision, 
-                        status: decision === 'accepted' ? 'sealed' : 'denied',
-                        party_b_action_at: new Date().toISOString()
-                    })
-                    .eq('id', agreement.id);
-                if (error) alert("Error: " + error.message);
-                else setAgreement({ ...agreement, party_b_status: decision, status: decision === 'accepted' ? 'sealed' : 'denied', party_b_action_at: new Date().toISOString() });
-            };
-
-            if (loading) return <div className="container"><h2>Loading...</h2></div>;
-            if (error) return <div className="container"><h2 style={{color: 'var(--danger)'}}>{error}</h2></div>;
-
-            return (
-                <div className="container">
-                    <div className="no-print" style={{marginBottom: '24px', textAlign: 'center'}}>
-                        <h2>Review Agreement</h2>
-                        <p>Please review the terms below. By clicking Accept, you agree to the terms.</p>
-                    </div>
-
-                    <div className="document-paper">
-                        <h1>SHANNON AGREEMENT</h1>
-                        <div className="field">
-                            <strong>Date Created:</strong>
-                            <span className="underline">{new Date(agreement.created_at).toLocaleString()}</span>
-                        </div>
-                        {agreement.party_b_action_at && (
-                            <div className="field">
-                                <strong>Date Signed/Denied:</strong>
-                                <span className="underline">{new Date(agreement.party_b_action_at).toLocaleString()}</span>
-                            </div>
-                        )}
-                        <div className="field">
-                            <strong>Party A (Creator):</strong>
-                            <span className="underline">{agreement.party_a_wallet}</span>
-                        </div>
-                        <div className="field">
-                            <strong>Party B (Signer):</strong>
-                            <span className="underline">{agreement.party_b_wallet}</span>
-                        </div>
-                        <div className="field">
-                            <strong>Terms of Agreement:</strong>
-                            <div className="agreement-text">"{agreement.agreement_text}"</div>
-                        </div>
-                        <div className="field">
-                            <strong>Status:</strong>
-                            <span className="underline" style={{fontWeight: 'bold', color: agreement.status === 'sealed' ? 'green' : agreement.status === 'denied' ? 'red' : 'orange'}}>
-                                {agreement.status.toUpperCase()}
-                            </span>
-                        </div>
-                        <div className="field" style={{marginTop: '40px', fontSize: '0.85rem', color: '#666'}}>
-                            <strong>Cryptographic Proof:</strong>
-                            The unique fingerprint of this agreement is <strong>{agreement.agreement_hash}</strong>.
-                        </div>
-                        <div className="signatures">
-                            <div className="signature-box">
-                                Party A Signature<br/><br/><br/>
-                                <span style={{fontFamily: 'monospace'}}>{agreement.party_a_wallet}</span>
-                            </div>
-                            <div className="signature-box">
-                                Party B Signature<br/><br/><br/>
-                                <span style={{fontFamily: 'monospace'}}>{agreement.party_b_wallet}</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="no-print" style={{display: 'flex', gap: '16px', maxWidth: '400px', margin: '0 auto', flexDirection: 'column'}}>
-                        {agreement.status === 'pending' ? (
-                            <>
-                                <button className="btn-success" onClick={() => handleSign('accepted')}>Accept & Sign</button>
-                                <button className="btn-danger" onClick={() => handleSign('denied')}>Deny</button>
-                            </>
-                        ) : (
-                            <div style={{textAlign: 'center', padding: '20px', background: '#f1f5f9', borderRadius: '8px'}}>
-                                <h3 style={{color: agreement.status === 'sealed' ? 'var(--success)' : 'var(--danger)'}}>
-                                    {agreement.status === 'sealed' ? 'Agreement Sealed Successfully' : 'Agreement Denied'}
-                                </h3>
-                            </div>
-                        )}
-                    </div>
-                </div>
-            );
-        }
-
-        function OwnerPanel() {
-            const [users, setUsers] = useState([]);
-            useEffect(() => { fetchUsers(); }, []);
-            const fetchUsers = async () => {
-                const { data } = await supabase.from('users').select('*').order('created_at', { ascending: false });
-                if (data) setUsers(data);
-            };
-            const toggleActive = async (id, currentStatus) => {
-                const { error } = await supabase.from('users').update({ is_active: !currentStatus }).eq('id', id);
-                if (error) alert(error.message); else fetchUsers();
-            };
-            const changePlan = async (id, newPlan) => {
-                const { error } = await supabase.from('users').update({ plan_type: newPlan }).eq('id', id);
-                if (error) alert(error.message); else fetchUsers();
-            };
-            return (
-                <div className="container">
-                    <h2 style={{marginBottom: '32px'}}>Owner Panel</h2>
-                    <div className="card">
-                        <h3 style={{marginBottom: '24px'}}>User Management</h3>
-                        {users.map(u => (
-                            <div key={u.id} style={{display: 'flex', flexDirection: 'column', gap: '12px', padding: '16px 0', borderBottom: '1px solid var(--border)'}}>
-                                <div>
-                                    <p style={{margin: 0, fontWeight: '600', fontSize: '1rem'}}>{u.email}</p>
-                                    <p style={{margin: 0, fontSize: '0.85rem', color: 'var(--muted)'}}>Agreements Used: {u.agreements_count || 0}</p>
-                                </div>
-                                <div style={{display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap'}}>
-                                    <select value={u.plan_type || 'individual'} onChange={(e) => changePlan(u.id, e.target.value)} style={{padding: '8px', borderRadius: '4px', border: '1px solid var(--border)', background: 'var(--bg)'}}>
-                                        <option value="individual">Individual</option>
-                                        <option value="agency">Agency</option>
-                                        <option value="enterprise">Enterprise</option>
-                                    </select>
-                                    <button onClick={() => toggleActive(u.id, u.is_active)} className={u.is_active ? "btn-success" : "btn-outline"} style={{padding: '8px 16px', fontSize: '0.85rem', width: 'auto'}}>
-                                        {u.is_active ? "Active" : "Locked"}
-                                    </button>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            );
-        }
-
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<App />);
-    </script>
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
 </body>
 </html>
