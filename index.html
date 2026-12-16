@@ -28,7 +28,8 @@ body { background: var(--bg); color: var(--text); font-family: 'Inter', sans-ser
 
 /* NAV */
 nav { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.9); backdrop-filter: blur(8px); position: sticky; top: 0; z-index: 100; }
-.logo { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; cursor: pointer; }
+.logo { display: flex; align-items: center; gap: 8px; font-size: 1.25rem; font-weight: 700; letter-spacing: -0.5px; cursor: pointer; }
+.logo img { width: 28px; height: 28px; object-fit: contain; flex-shrink: 0; }
 .nav-links { display: flex; gap: 24px; align-items: center; }
 .nav-links span, .nav-links a { font-size: 0.95rem; font-weight: 500; color: var(--muted); cursor: pointer; transition: color 0.2s; text-decoration: none; }
 .nav-links span:hover, .nav-links a:hover { color: var(--text); }
@@ -250,7 +251,10 @@ function App() {
   return (
     <div>
       <nav className="no-print">
-        <div className="logo" onClick={() => navigateTo(session ? 'dashboard' : 'home')}>Shannon</div>
+        <div className="logo" onClick={() => navigateTo(session ? 'dashboard' : 'home')}>
+          <img src="/shannon-logo.png" alt="Shannon" onError={(e) => { e.target.style.display = 'none'; }} />
+          Shannon
+        </div>
         <div className="nav-links">
           <span onClick={() => navigateTo('home')}>Home</span>
           <span onClick={() => navigateTo('about')}>About</span>
@@ -273,7 +277,10 @@ function App() {
       <div className={`drawer-overlay no-print ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}></div>
       <div className={`drawer no-print ${menuOpen ? 'open' : ''}`}>
         <div className="drawer-header">
-          <div className="logo">Menu</div>
+          <div className="logo">
+            <img src="/shannon-logo.png" alt="Shannon" onError={(e) => { e.target.style.display = 'none'; }} />
+            Menu
+          </div>
           <div style={{cursor:'pointer',fontSize:'1.5rem'}} onClick={() => setMenuOpen(false)}>✕</div>
         </div>
         <div className="drawer-link" onClick={() => navigateTo('home')}>Home</div>
@@ -435,7 +442,7 @@ function FAQPage() {
     { q: "What's the cryptographic seal?", a: "When an agreement is sealed, Shannon generates a unique fingerprint (hash) of the agreement text plus a timestamp. This proves the agreement existed exactly as written, at exactly that moment." },
     { q: "Can I export the agreement as PDF?", a: "Yes — once sealed, you can download a professional PDF that includes both parties' details, the terms, the signatures, and the cryptographic fingerprint." },
     { q: "What's the connection to Receipts?", a: "Receipts is our sister product for verified work receipts — proving what was actually delivered. Shannon proves what was agreed; Receipts proves what happened. Together they form a complete trust layer." },
-    { q: "Who is behind Shannon?", a: "Shannon is built by Kang Tae Yul, a 14-year-old builder who got tired of watching honest people lose money to dishonest clients. Contact: vision.ktygroup@gmail.com" }
+    { q: "Who is behind Shannon?", a: "Shannon is built by Kang Tae Yul, a 15-year-old builder who got tired of watching honest people lose money to dishonest clients. Contact: vision.ktygroup@gmail.com" }
   ];
 
   return (
