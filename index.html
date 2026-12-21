@@ -157,7 +157,6 @@ button:disabled { background: var(--border); border-color: var(--border); color:
 .btn-success { background: var(--success); border-color: var(--success); color: #000; }
 .btn-success:hover { background: #34d399; }
 .btn-gold { background: var(--gold); border-color: var(--gold); color: #000; }
-.btn-wa { background: #25D366; border-color: #25D366; color: #000; }
 .btn-sm { padding: 7px 13px; font-size: 0.8rem; }
 
 .tabs { display: flex; gap: 4px; margin-bottom: 24px; border-bottom: 1px solid var(--border); overflow-x: auto; }
@@ -339,8 +338,8 @@ footer a:hover { color: #fff; }
 <script type="text/babel">
 const { useState, useEffect } = React;
 
-const SUPABASE_URL = 'https://cpwfezdxdvuctacayjqh.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNwd2ZlemR4ZHZ1Y3RhY2F5anFoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI1OTY4MzgsImV4cCI6MjEwODE3MjgzOH0.2zMpGeU2as25QTpciIe_Ag5jYmVRsu8GdMLN7dajTmc';
+const SUPABASE_URL = 'https://mjziogxzlntlpvrvmcod.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1qemlvZ3h6bG50bHB2cnZtY29kIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc4ODI3MzYsImV4cCI6MjExMzQ1ODczNn0.dqR9RJp_4hnJ4IXHTKgqt_44mdLanR--ZjkWkkZR77k';
 const RECEIPTS_URL = 'https://receipts.vision-ktygroup.workers.dev';
 const TRUST_WALLET = 'TEzCeAJVjGd18o2JEmUQGcFAzZErUUJs6A';
 const OWNER_EMAIL = 'doyouhavereceipt@gmail.com';
@@ -495,9 +494,6 @@ function App() {
   );
 }
 
-// ============================================================
-// HOME PAGE
-// ============================================================
 function HomePage({ navigateTo }) {
   const [leaderboard, setLeaderboard] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -586,9 +582,6 @@ function HomePage({ navigateTo }) {
   );
 }
 
-// ============================================================
-// ABOUT PAGE
-// ============================================================
 function AboutPage() {
   return (
     <div className="container">
@@ -623,9 +616,6 @@ function AboutPage() {
   );
 }
 
-// ============================================================
-// FAQ PAGE
-// ============================================================
 function FAQPage() {
   const [open, setOpen] = useState(null);
   const faqs = [
@@ -657,9 +647,6 @@ function FAQPage() {
   );
 }
 
-// ============================================================
-// PRICING PAGE
-// ============================================================
 function PricingPage({ navigateTo, session }) {
   const [txHash, setTxHash] = useState('');
   const [selectedAmount, setSelectedAmount] = useState('9.99');
@@ -765,9 +752,6 @@ function PricingPage({ navigateTo, session }) {
   );
 }
 
-// ============================================================
-// AUTH PAGE
-// ============================================================
 function AuthPage({ onLogin, isSigning, signId }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -818,9 +802,6 @@ function AuthPage({ onLogin, isSigning, signId }) {
   );
 }
 
-// ============================================================
-// PROFILE SETUP / EDIT
-// ============================================================
 function ProfileSetupPage({ session, onComplete }) {
   const [handle, setHandle] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -834,7 +815,7 @@ function ProfileSetupPage({ session, onComplete }) {
     if (clean.length < 3) return setError('Handle must be at least 3 chars');
     setSaving(true);
     const { error: insErr } = await supabase.from('profiles').insert({
-      id: session.user.id, handle: clean, display_name: displayName || clean, bio
+      id: session.user.id, email: session.user.email, handle: clean, display_name: displayName || clean, bio
     });
     if (insErr) {
       setError(insErr.message.includes('duplicate') ? 'Handle taken.' : insErr.message);
@@ -879,9 +860,6 @@ function ProfilePage({ session, profile }) {
   );
 }
 
-// ============================================================
-// DASHBOARD (AGENT AUTHORIZATION IDS)
-// ============================================================
 function Dashboard({ session, profile, navigateTo }) {
   const [agreements, setAgreements] = useState([]);
   const [sub, setSub] = useState(null);
@@ -908,7 +886,6 @@ function Dashboard({ session, profile, navigateTo }) {
     e.preventDefault();
     setSubmitting(true);
 
-    // Check free tier cap: max 3 total if no paid sub
     const currentAgentIds = agreements.filter(a => a.is_agent_agreement);
     const maxAllowed = sub ? (sub.tier === 'agency' ? 15 : 5) : 3;
     if (currentAgentIds.length >= maxAllowed) {
@@ -1055,9 +1032,6 @@ function Dashboard({ session, profile, navigateTo }) {
   );
 }
 
-// ============================================================
-// SIGNING PAGE
-// ============================================================
 function SigningPage({ agreementId, session }) {
   const [agreement, setAgreement] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -1116,13 +1090,17 @@ function SigningPage({ agreementId, session }) {
   );
 }
 
-// ============================================================
-// OWNER PANEL (SHANNON)
-// ============================================================
 function OwnerPanel({ session }) {
   const [stats, setStats] = useState(null);
   const [users, setUsers] = useState([]);
+  const [packages, setPackages] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [pkgUserId, setPkgUserId] = useState('');
+  const [pkgApp, setPkgApp] = useState('shannon');
+  const [pkgIdLimit, setPkgIdLimit] = useState(20);
+  const [pkgNotes, setPkgNotes] = useState('');
+  const [pkgExpiry, setPkgExpiry] = useState('');
 
   const callOwner = async (action, extra = {}) => {
     const { data: { session: s } } = await supabase.auth.getSession();
@@ -1131,30 +1109,52 @@ function OwnerPanel({ session }) {
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${s.access_token}` },
       body: JSON.stringify({ action, ...extra })
     });
-    return await res.json();
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Owner request failed');
+    return data;
   };
 
-  useEffect(() => {
-  const load = async () => {
+  const loadAll = async () => {
+    setLoading(true);
     try {
       const st = await callOwner('stats');
       const us = await callOwner('users');
-      if (st?.error) alert("Owner stats error: " + st.error);
+      const pk = await callOwner('custom_packages');
       setStats(st || {});
       setUsers(us?.users || []);
+      setPackages(pk?.packages || []);
     } catch (e) {
       alert("Failed to load metrics: " + e.message);
     } finally {
       setLoading(false);
     }
   };
-  load();
-}, []);
+
+  useEffect(() => { loadAll(); }, []);
+
+  const createPackage = async (e) => {
+    e.preventDefault();
+    if (!pkgUserId) return alert('Select a user');
+    try {
+      await callOwner('create_custom_package', {
+        profile_id: pkgUserId,
+        app: pkgApp,
+        api_limit: 0,
+        acts_per_api: 0,
+        id_limit: Number(pkgIdLimit),
+        notes: pkgNotes,
+        expires_at: pkgExpiry ? new Date(pkgExpiry).toISOString() : null
+      });
+      setPkgNotes(''); setPkgExpiry('');
+      loadAll();
+    } catch (e) { alert(e.message); }
+  };
 
   return (
     <div className="container">
       <div className="eyebrow">Owner Console</div>
       <h1 style={{fontSize:'2rem'}}>Shannon Platform Control</h1>
+
       {loading ? <p>Loading metrics...</p> : (
         <>
           <div style={{display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(180px, 1fr))', gap:'14px', marginBottom:'24px'}}>
@@ -1165,10 +1165,42 @@ function OwnerPanel({ session }) {
           </div>
 
           <div className="card">
-            <h2>All Users & Subscriptions</h2>
+            <h2>Create Custom Enterprise Package</h2>
+            <form onSubmit={createPackage}>
+              <label>Select User</label>
+              <select value={pkgUserId} onChange={e => setPkgUserId(e.target.value)} required>
+                <option value="">-- Choose user --</option>
+                {users.map(u => <option key={u.id} value={u.id}>{u.email || u.handle} (@{u.handle})</option>)}
+              </select>
+              <label>App</label>
+              <select value={pkgApp} onChange={e => setPkgApp(e.target.value)}>
+                <option value="shannon">Shannon</option>
+                <option value="receipts">Receipts</option>
+              </select>
+              <label>Custom ID Limit</label>
+              <input type="number" value={pkgIdLimit} onChange={e => setPkgIdLimit(e.target.value)} />
+              <label>Expiry Date</label>
+              <input type="datetime-local" value={pkgExpiry} onChange={e => setPkgExpiry(e.target.value)} />
+              <label>Notes</label>
+              <textarea rows="2" value={pkgNotes} onChange={e => setPkgNotes(e.target.value)} />
+              <button type="submit">Create Package</button>
+            </form>
+          </div>
+
+          <div className="card">
+            <h2>All Users & Subscriptions ({users.length})</h2>
             {users.map(u => (
               <div key={u.id} style={{padding:'12px 0', borderBottom:'1px solid var(--border)', fontSize:'0.88rem'}}>
                 <strong style={{color:'#fff'}}>{u.email || u.handle}</strong> · @{u.handle} · Shannon Tier: <strong style={{color:'var(--silver)', textTransform:'capitalize'}}>{u.shannon_tier}</strong> · Receipts Tier: <strong style={{color:'var(--silver)', textTransform:'capitalize'}}>{u.receipts_tier}</strong>
+              </div>
+            ))}
+          </div>
+
+          <div className="card">
+            <h2>Custom Packages ({packages.length})</h2>
+            {packages.map(p => (
+              <div key={p.id} style={{padding:'10px 0', borderBottom:'1px solid var(--border)', fontSize:'0.86rem'}}>
+                <strong>{p.app.toUpperCase()}</strong> · IDs: {p.id_limit} · Expires: {p.expires_at ? new Date(p.expires_at).toLocaleString() : 'Never'} · {p.notes}
               </div>
             ))}
           </div>
