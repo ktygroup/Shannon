@@ -306,6 +306,21 @@ footer p { margin: 0; font-size: 0.8rem; color: var(--muted-dim); }
 footer a { color: var(--silver); text-decoration: none; font-weight: 500; }
 footer a:hover { color: #fff; }
 
+/* MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+  z-index: 2000; display: flex; align-items: center; justify-content: center;
+  padding: 20px; overflow-y: auto;
+}
+.modal-box {
+  background: var(--bg-elevated);
+  border: 1px solid var(--silver);
+  border-radius: 6px; padding: 28px;
+  width: 100%; max-width: 720px;
+  max-height: 90vh; overflow-y: auto;
+  position: relative;
+}
+
 @media print {
   html, body { background: #fff !important; color: #000 !important; }
   nav, footer, .no-print, .drawer, .drawer-overlay, .watermark { display: none !important; }
@@ -344,7 +359,6 @@ const RECEIPTS_URL = 'https://receipts.vision-ktygroup.workers.dev';
 const TRUST_WALLET = 'TEzCeAJVjGd18o2JEmUQGcFAzZErUUJs6A';
 const OWNER_EMAIL = 'doyouhavereceipt@gmail.com';
 const VERIFY_PAYMENT_URL = `${SUPABASE_URL}/functions/v1/verify-payment`;
-const OWNER_STATS_URL = `${SUPABASE_URL}/functions/v1/owner-stats`;
 
 const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -364,7 +378,7 @@ function App() {
   const signId = urlParams.get('sign');
 
   useEffect(() => {
-    // Track Shannon visits specifically
+    // Track Shannon visits
     supabase.from('visits').insert({
       app: 'shannon',
       path: window.location.pathname,
@@ -915,16 +929,15 @@ function Dashboard({ session, profile, navigateTo }) {
     if (subs && subs.length) setSub(subs[0]);
   };
 
-  // Determine effective max IDs (checks paid sub first, else free)
   const getMaxIds = () => {
     if (sub?.tier === 'agency') return 15;
     if (sub?.tier === 'individual') return 5;
-    return 3; // free
+    return 3;
   };
 
   const currentAgentIds = agreements.filter(a => a.is_agent_agreement);
   const maxAllowed = getMaxIds();
-  const freeMaxDays = sub ? 30 : 7; // free = 7 days, paid = up to 30 days
+  const freeMaxDays = sub ? 30 : 7;
 
   const createAuthId = async (e) => {
     e.preventDefault();
@@ -945,7 +958,6 @@ function Dashboard({ session, profile, navigateTo }) {
     const hash = btoa(purposeTitle + Date.now()).substring(0, 16);
     const expires = new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString();
 
-    // Strictly binds the agent role to allowed_actions + max_actions + expiry
     const { error } = await supabase.from('agreements').insert({
       party_a_wallet: session.user.email,
       party_b_wallet: partyBEmail.toLowerCase().trim(),
@@ -1145,7 +1157,7 @@ function SigningPage({ agreementId, session }) {
 }
 
 // ============================================================
-// OWNER PANEL — SHANNON VISITS ONLY + EMAIL SEARCH + CUSTOM PACKAGE
+// OWNER PANEL — SQL-ONLY + USER DETAIL MODAL + SUBSCRIPTION TOGGLES
 // ============================================================
 function OwnerPanel({ session }) {
   const [stats, setStats] = useState(null);
@@ -1165,29 +1177,45 @@ function OwnerPanel({ session }) {
   const [pkgNotes, setPkgNotes] = useState('');
   const [pkgExpiry, setPkgExpiry] = useState('');
 
-  const callOwner = async (action, extra = {}) => {
-    const { data: { session: s } } = await supabase.auth.getSession();
-    const res = await fetch(OWNER_STATS_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${s.access_token}` },
-      body: JSON.stringify({ action, ...extra })
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error || 'Owner request failed');
-    return data;
-  };
+  // Selected user detail modal
+  const [selectedUser, setSelectedUser] = useState(null);
+  const [userDetail, setUserDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
 
   const loadAll = async () => {
     setLoading(true);
     try {
-      const st = await callOwner('stats');
-      const us = await callOwner('users');
-      const pk = await callOwner('custom_packages');
-      setStats(st || {});
-      setUsers(us?.users || []);
-      setPackages(pk?.packages || []);
+      const { count: usersCount } = await supabase.from('profiles').select('*', { count: 'exact', head: true });
+      const { count: agreementsCount } = await supabase.from('agreements').select('*', { count: 'exact', head: true });
+      const { count: visitsShannon } = await supabase.from('visits').select('*', { count: 'exact', head: true }).eq('app', 'shannon');
+      const { data: subs } = await supabase.from('subscriptions').select('*');
+      const { data: profiles } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
+      const { data: pkgs } = await supabase.from('custom_packages').select('*').order('created_at', { ascending: false });
+
+      const enriched = (profiles || []).map(p => {
+        const pSubs = subs?.filter(s => s.profile_id === p.id) || [];
+        const rSub = pSubs.find(s => s.app === 'receipts' && s.is_active);
+        const sSub = pSubs.find(s => s.app === 'shannon' && s.is_active);
+        return {
+          id: p.id,
+          email: p.email || 'No email',
+          handle: p.handle,
+          display_name: p.display_name,
+          receipts_tier: rSub?.tier || 'free',
+          shannon_tier: sSub?.tier || 'free',
+        };
+      });
+
+      setStats({
+        users: usersCount || 0,
+        agreements: agreementsCount || 0,
+        visits_shannon: visitsShannon || 0,
+        active_shannon_subs: subs?.filter(s => s.app === 'shannon' && s.is_active).length || 0,
+      });
+      setUsers(enriched);
+      setPackages(pkgs || []);
     } catch (e) {
-      alert("Failed to load metrics: " + e.message);
+      alert("Owner error: " + e.message);
     } finally {
       setLoading(false);
     }
@@ -1199,33 +1227,69 @@ function OwnerPanel({ session }) {
     e.preventDefault();
     setSearchError(''); setFoundUser(null); setSearching(true);
     try {
-      const res = await callOwner('find_user_by_email', { email: searchEmail.trim() });
-      if (res?.user) setFoundUser(res.user);
-      else setSearchError('User not found');
-    } catch (e) {
-      setSearchError(e.message);
-    } finally {
-      setSearching(false);
-    }
+      const { data: p, error } = await supabase
+        .from('profiles').select('*')
+        .eq('email', searchEmail.trim().toLowerCase()).maybeSingle();
+      if (error) throw error;
+      if (p) setFoundUser(p); else setSearchError('User not found');
+    } catch (e) { setSearchError(e.message); }
+    finally { setSearching(false); }
   };
 
   const createPackage = async (e) => {
     e.preventDefault();
     if (!foundUser) return alert('Search and select a user first');
     try {
-      await callOwner('create_custom_package', {
+      const { error } = await supabase.from('custom_packages').insert({
         profile_id: foundUser.id,
         app: pkgApp,
         api_limit: Number(pkgApiLimit),
         acts_per_api: Number(pkgActs),
         id_limit: Number(pkgIdLimit),
         notes: pkgNotes,
-        expires_at: pkgExpiry ? new Date(pkgExpiry).toISOString() : null
+        created_by: session.user.email,
+        expires_at: pkgExpiry ? new Date(pkgExpiry).toISOString() : null,
+        is_active: true
       });
+      if (error) throw error;
       setPkgNotes(''); setPkgExpiry('');
       alert('Custom package created!');
       loadAll();
     } catch (e) { alert(e.message); }
+  };
+
+  const openUserDetail = async (u) => {
+    setSelectedUser(u);
+    setUserDetail(null);
+    setDetailLoading(true);
+    try {
+      const { data: profile } = await supabase.from('profiles').select('*').eq('id', u.id).maybeSingle();
+      const { data: subs } = await supabase.from('subscriptions').select('*').eq('profile_id', u.id).order('created_at', { ascending: false });
+      const { data: ags } = await supabase.from('agreements').select('*').eq('created_by', u.id).order('created_at', { ascending: false });
+      const { data: keys } = await supabase.from('api_keys').select('*').eq('profile_id', u.id);
+      const { data: pkgs } = await supabase.from('custom_packages').select('*').eq('profile_id', u.id);
+
+      setUserDetail({
+        profile,
+        subs: subs || [],
+        agreements: ags || [],
+        apiKeys: keys || [],
+        packages: pkgs || []
+      });
+    } catch (e) {
+      alert("Failed to load user detail: " + e.message);
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
+  const toggleSubscription = async (subId, newStatus) => {
+    const { error } = await supabase.from('subscriptions')
+      .update({ is_active: newStatus }).eq('id', subId);
+    if (error) return alert(error.message);
+    // refresh detail
+    if (selectedUser) openUserDetail(selectedUser);
+    loadAll();
   };
 
   return (
@@ -1285,17 +1349,14 @@ function OwnerPanel({ session }) {
                 <option value="receipts">Receipts (API Keys)</option>
               </select>
               {pkgApp === 'shannon' ? (
-                <label>Custom Shannon ID Limit</label>
-              ) : (
-                <label>Custom API Key Limit</label>
-              )}
-              {pkgApp === 'shannon' ? (
-                <input type="number" value={pkgIdLimit} onChange={e => setPkgIdLimit(e.target.value)} />
-              ) : (
-                <input type="number" value={pkgApiLimit} onChange={e => setPkgApiLimit(e.target.value)} />
-              )}
-              {pkgApp === 'receipts' && (
                 <>
+                  <label>Custom Shannon ID Limit</label>
+                  <input type="number" value={pkgIdLimit} onChange={e => setPkgIdLimit(e.target.value)} />
+                </>
+              ) : (
+                <>
+                  <label>Custom API Key Limit</label>
+                  <input type="number" value={pkgApiLimit} onChange={e => setPkgApiLimit(e.target.value)} />
                   <label>Acts per API</label>
                   <input type="number" value={pkgActs} onChange={e => setPkgActs(e.target.value)} />
                 </>
@@ -1309,10 +1370,20 @@ function OwnerPanel({ session }) {
           </div>
 
           <div className="card">
-            <h2>All Users & Subscriptions ({users.length})</h2>
-            {users.map(u => (
-              <div key={u.id} style={{padding:'12px 0', borderBottom:'1px solid var(--border)', fontSize:'0.88rem'}}>
-                <strong style={{color:'#fff'}}>{u.email || u.handle}</strong> · @{u.handle} · Shannon Tier: <strong style={{color:'var(--silver)', textTransform:'capitalize'}}>{u.shannon_tier}</strong> · Receipts Tier: <strong style={{color:'var(--silver)', textTransform:'capitalize'}}>{u.receipts_tier}</strong>
+            <h2>All Users ({users.length})</h2>
+            {users.length === 0 ? <p>No users yet.</p> : users.map(u => (
+              <div
+                key={u.id}
+                onClick={() => openUserDetail(u)}
+                style={{padding:'12px 0', borderBottom:'1px solid var(--border)', cursor:'pointer', display:'flex', justifyContent:'space-between', alignItems:'center', flexWrap:'wrap', gap:'8px'}}
+              >
+                <div>
+                  <strong style={{color:'#fff'}}>{u.email}</strong> · @{u.handle}
+                  <div style={{fontSize:'0.8rem', color:'var(--muted)'}}>
+                    Shannon: <strong style={{color:'var(--silver)', textTransform:'capitalize'}}>{u.shannon_tier}</strong> · Receipts: <strong style={{color:'var(--silver)', textTransform:'capitalize'}}>{u.receipts_tier}</strong>
+                  </div>
+                </div>
+                <span style={{fontSize:'0.78rem', color:'var(--silver)'}}>View details →</span>
               </div>
             ))}
           </div>
@@ -1326,6 +1397,81 @@ function OwnerPanel({ session }) {
             ))}
           </div>
         </>
+      )}
+
+      {/* USER DETAIL MODAL */}
+      {selectedUser && (
+        <div className="modal-overlay" onClick={() => setSelectedUser(null)}>
+          <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+            <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:'16px'}}>
+              <h2 style={{display:'block', margin:0}}>{selectedUser.email}</h2>
+              <button className="btn-outline btn-sm" onClick={() => setSelectedUser(null)}>Close</button>
+            </div>
+
+            {detailLoading || !userDetail ? (
+              <p>Loading details...</p>
+            ) : (
+              <>
+                <div className="card">
+                  <h3>Profile</h3>
+                  <p>Handle: <strong>@{userDetail.profile?.handle}</strong></p>
+                  <p>Display name: {userDetail.profile?.display_name || '—'}</p>
+                  <p>Bio: {userDetail.profile?.bio || '—'}</p>
+                  <p>Joined: {new Date(userDetail.profile?.created_at).toLocaleString()}</p>
+                  <p>User ID: <span className="mono" style={{fontSize:'0.76rem'}}>{userDetail.profile?.id}</span></p>
+                </div>
+
+                <div className="card">
+                  <h3>Subscriptions ({userDetail.subs.length})</h3>
+                  {userDetail.subs.length === 0 ? <p>No subscriptions.</p> : userDetail.subs.map(s => (
+                    <div key={s.id} style={{display:'flex', justifyContent:'space-between', alignItems:'center', padding:'10px 0', borderBottom:'1px solid var(--border)', flexWrap:'wrap', gap:'8px'}}>
+                      <div>
+                        <strong style={{color:'#fff'}}>{s.app.toUpperCase()}</strong> · {s.tier} · {s.is_active ? 'ACTIVE' : 'INACTIVE'}
+                        <div style={{fontSize:'0.78rem', color:'var(--muted)'}}>
+                          Expires: {s.expires_at ? new Date(s.expires_at).toLocaleString() : 'Never'}
+                        </div>
+                      </div>
+                      <div style={{display:'flex', gap:'8px'}}>
+                        {s.is_active ? (
+                          <button className="btn-danger btn-sm" onClick={() => toggleSubscription(s.id, false)}>Turn OFF</button>
+                        ) : (
+                          <button className="btn-success btn-sm" onClick={() => toggleSubscription(s.id, true)}>Turn ON</button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="card">
+                  <h3>Shannon Agent Authorization IDs ({userDetail.agreements.length})</h3>
+                  {userDetail.agreements.length === 0 ? <p>No agreements.</p> : userDetail.agreements.map(a => (
+                    <div key={a.id} style={{padding:'8px 0', borderBottom:'1px solid var(--border)', fontSize:'0.84rem'}}>
+                      <span className="mono">{a.id.slice(0, 8)}...</span> · {a.status} · actions {a.action_count}/{a.max_actions || '∞'} · expires {a.expires_at ? new Date(a.expires_at).toLocaleDateString() : 'Never'}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="card">
+                  <h3>Receipts API Keys ({userDetail.apiKeys.length})</h3>
+                  {userDetail.apiKeys.length === 0 ? <p>No API keys.</p> : userDetail.apiKeys.map(k => (
+                    <div key={k.id} style={{padding:'8px 0', borderBottom:'1px solid var(--border)', fontSize:'0.84rem'}}>
+                      <span className="mono">{k.key_value.slice(0, 16)}...</span> · acts {k.acts_used}/{k.acts_limit} · {k.tier}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="card">
+                  <h3>Custom Packages ({userDetail.packages.length})</h3>
+                  {userDetail.packages.length === 0 ? <p>No custom packages.</p> : userDetail.packages.map(p => (
+                    <div key={p.id} style={{padding:'8px 0', borderBottom:'1px solid var(--border)', fontSize:'0.84rem'}}>
+                      <strong>{p.app.toUpperCase()}</strong> · IDs {p.id_limit} · APIs {p.api_limit} · Acts/API {p.acts_per_api} · expires {p.expires_at ? new Date(p.expires_at).toLocaleDateString() : 'Never'}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );
